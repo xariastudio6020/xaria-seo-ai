@@ -1,0 +1,9 @@
+# Alan adını kendi adresinle değiştir. Caddy HTTPS sertifikasını otomatik alır.
+seo.xariastudio.com {
+	encode zstd gzip
+	reverse_proxy app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

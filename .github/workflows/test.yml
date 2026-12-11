@@ -1,0 +1,39 @@
+name: Test
+# Her yüklemede testleri gerçek PostgreSQL ile çalıştırır ve uygulamayı derler.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xaria
+          POSTGRES_PASSWORD: xaria
+          POSTGRES_DB: xaria_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U xaria" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://xaria:xaria@localhost:5432/xaria_test
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tip kontrolü
+        run: npm run typecheck
+      - name: Testler
+        run: npm test
+      - name: Derleme
+        run: npm run build

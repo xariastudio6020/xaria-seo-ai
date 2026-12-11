@@ -41,3 +41,8 @@ export function providerStatus() {
     redis: has('REDIS_URL'),
   };
 }
+
+/** Sadece testler için: ortam değişkenlerini yeniden okut. */
+export function resetEnvCacheForTests() {
+  cached = null;
+}

@@ -8,6 +8,7 @@
 import {
   pgTable, text, timestamp, boolean, integer, uuid, jsonb, pgEnum, uniqueIndex, index, primaryKey, real,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
@@ -70,7 +71,10 @@ export const organizations = pgTable('organizations', {
   /** Platform yöneticisi (XARIA) organizasyonu mu? Admin paneli sadece buna açılır. */
   isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
   createdAt: createdAt(),
-});
+}, (t) => [
+  // Sistemde en fazla bir platform yöneticisi organizasyonu olabilir (kilit + veritabanı garantisi).
+  uniqueIndex('organizations_one_platform_admin_uq').on(t.isPlatformAdmin).where(sql`${t.isPlatformAdmin} = true`),
+]);
 
 export const memberships = pgTable('memberships', {
   organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),

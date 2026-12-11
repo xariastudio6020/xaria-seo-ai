@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
 import type { Dict } from '@/i18n/dictionaries';
 
-export function AuthForm({ mode, t }: { mode: 'login' | 'register'; t: Dict['auth'] }) {
+export function AuthForm({ mode, t, canRegister }: { mode: 'login' | 'register'; t: Dict['auth']; canRegister: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,9 +60,11 @@ export function AuthForm({ mode, t }: { mode: 'login' | 'register'; t: Dict['aut
         {mode === 'register' && <span className="hint">{t.passwordHint}</span>}
       </div>
       <button className="btn btn-gold" disabled={busy}>{mode === 'login' ? t.loginBtn : t.registerBtn}</button>
-      <p className="auth-switch">
-        {mode === 'login' ? <>{t.noAccount} <Link href="/register">{t.registerBtn}</Link></> : <>{t.haveAccount} <Link href="/login">{t.loginBtn}</Link></>}
-      </p>
+      {mode === 'register' ? (
+        <p className="auth-switch">{t.haveAccount} <Link href="/login">{t.loginBtn}</Link></p>
+      ) : canRegister ? (
+        <p className="auth-switch">{t.noAccount} <Link href="/register">{t.registerBtn}</Link></p>
+      ) : null}
     </form>
   );
 }

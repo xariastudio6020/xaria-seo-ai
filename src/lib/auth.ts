@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { APIError } from 'better-auth/api';
 import { count } from 'drizzle-orm';
+import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db } from '@/db/client';
@@ -52,8 +53,19 @@ export function getAuth() {
   return instance;
 }
 
-/** Oturumu açık kullanıcı ve organizasyonu. Yoksa giriş sayfasına yönlendirir. */
-export async function requireUser(): Promise<{ user: { id: string; name: string; email: string }; ctx: UserContext }> {
+/** Kayıt açık mı? İlk kullanıcı her zaman kayıt olabilir; sonrası ALLOW_SIGNUP=true ise. */
+export async function signupOpen(): Promise<boolean> {
+  if (env().ALLOW_SIGNUP === 'true') return true;
+  const [{ n }] = await db.select({ n: count() }).from(schema.user);
+  return Number(n) === 0;
+}
+
+/**
+ * Oturumu açık kullanıcı ve organizasyonu. Yoksa giriş sayfasına yönlendirir.
+ * React cache: aynı istekte layout ve sayfa çağırsa da veritabanına bir kez gidilir.
+ * İstekler arası önbellek yok; paket veya yetki değişikliği hemen geçerli olur.
+ */
+export const requireUser = cache(async (): Promise<{ user: { id: string; name: string; email: string }; ctx: UserContext }> => {
   const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) redirect('/login');
   let ctx = await getUserContext(db, session.user.id);
@@ -63,4 +75,4 @@ export async function requireUser(): Promise<{ user: { id: string; name: string;
   }
   if (!ctx) redirect('/login');
   return { user: session.user, ctx };
-}
+});

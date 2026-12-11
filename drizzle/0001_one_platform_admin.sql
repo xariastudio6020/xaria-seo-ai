@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "organizations_one_platform_admin_uq" ON "organizations" USING btree ("is_platform_admin") WHERE "organizations"."is_platform_admin" = true;

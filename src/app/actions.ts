@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db/client';
 import { tenantRepo } from '@/db/tenant';
@@ -45,4 +46,17 @@ export async function removeSite(formData: FormData) {
   await tenantRepo(db, ctx).sites.remove(id.data);
   revalidatePath('/sites');
   revalidatePath('/dashboard');
+}
+
+export type CrawlFormState = { error?: string } | null;
+
+export async function startCrawl(_prev: CrawlFormState, formData: FormData): Promise<CrawlFormState> {
+  const { ctx } = await requireUser();
+  const siteId = z.string().uuid().safeParse(formData.get('siteId'));
+  if (!siteId.success) return { error: 'invalid' };
+  const res = await tenantRepo(db, ctx).crawls.start(siteId.data);
+  if (!res.ok) return { error: res.error };
+  revalidatePath('/analyzer');
+  revalidatePath('/dashboard');
+  redirect(`/analyzer/${res.crawlId}`);
 }

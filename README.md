@@ -11,8 +11,8 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 1 | Mimari, veritabanı, giriş/kayıt, dashboard, site ekleme, DE/TR/EN | ✅ Tamamlandı |
-| 2 | Website Analyzer, teknik SEO kontrolü, SEO puanı, hata raporu | ⏳ Sıradaki |
-| 3 | AI içerik üretici, Keyword Research, içerik yönetimi | — |
+| 2 | Website Analyzer, teknik SEO kontrolü, SEO puanı, hata raporu | ✅ Tamamlandı |
+| 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ⏳ Sıradaki |
 | 4 | Google Search Console, rakip analizi, sıralama takibi | — |
 | 5 | Otomatik optimizasyon, WordPress, PDF rapor | — |
 | 6 | AI Visibility Tracker, abonelik/ödeme, müşteri yönetimi | — |
@@ -22,7 +22,8 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 - **Next.js 15 + TypeScript** – arayüz ve API tek projede
 - **PostgreSQL + Drizzle ORM** – bütün kayıtlar; her tabloda `organization_id`
 - **Better Auth** – e-posta/şifre girişi, oturum, giriş denemesi sınırı
-- **Redis** – arka plan görevleri (Aşama 2'den itibaren)
+- **Arka plan işleyici** – analiz kuyruğu PostgreSQL üzerinde (ek servis gerekmez), uygulamanın içinde çalışır
+- **cheerio + undici** – HTML okuma ve SSRF korumalı HTTP istemcisi
 - **Docker Compose + Caddy** – sunucuda tek komutla çalışır, HTTPS otomatik
 
 ## Klasörler
@@ -39,12 +40,28 @@ drizzle/          Veritabanı migration dosyaları
 tests/            Otomatik testler
 ```
 
+## Website Analyzer (Aşama 2)
+
+Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, işleyici siteyi tarar:
+
+- **Tarama:** ana sayfa, linkler ve sitemap adresleri (yönetici 200, müşteri 50 sayfa), robots.txt kurallarına ve Crawl-delay'e uyar
+- **Kontroller (44 tür):** HTTPS ve yönlendirme, www/www'siz, robots.txt, sitemap (geçerlilik, başka alan adı, hatalı adresler),
+  hata veren sayfalar, aynı içerik iki adreste, noindex, canonical, başlık, meta açıklama, H1/H2, kelime sayısı, dil, Open Graph,
+  yapılandırılmış veri, ALT metni, büyük görseller (CSS arka planları dahil), HTML içine gömülü görseller, sunucu cevap süresi,
+  viewport (mobil), kırık iç/dış linkler, boş linkler
+- **Hız:** `PAGESPEED_API_KEY` varsa Google PageSpeed (mobil + masaüstü). Yoksa "Bağlantı bekliyor" görünür, hız puanı uydurulmaz
+- **Puan:** 0–100; hata önem derecesine göre (kritik/yüksek/orta/düşük). Kurallar `src/lib/analyzer/rules.ts`, puan `score.ts`
+- **Sonuç:** her hata için üç dilde başlık + çözüm önerisi, etkilenen sayfalar, öncelikli görevler (dashboard),
+  bir sonraki analizde düzelen hatalar "düzeltildi" olarak işaretlenir
+- **Index durumu:** tarama verisine göre (noindex, canonical, robots, hata kodu). Google'daki gerçek index durumu Aşama 4'te Search Console ile
+
 ## Güvenlik
 
 - API anahtarları sadece sunucudaki `.env` dosyasında. Tarayıcıya hiçbir anahtar gönderilmez.
 - Google ve WordPress bilgileri veritabanında **AES-256-GCM** ile şifreli tutulur.
 - Her müşteri sadece kendi verisini görür. `tests/tenant.test.ts` bunu gerçek veritabanında test eder.
-- Site adresleri SSRF'e karşı kontrol edilir: sadece http/https, standart portlar, IP adresi ve iç ağ adresleri yasak.
+- Tarayıcı SSRF'e karşı korumalı: sadece http/https ve 80/443; alan adı DNS'te çözülür ve özel/iç ağ IP'si çıkarsa bağlanılmaz
+  (kontrol bağlantı anında yapılır, DNS rebinding'e karşı); her yönlendirmede tekrar kontrol; süre ve boyut sınırı.
 - İlk kayıt olan kullanıcı yönetici olur. Sonrasında kayıt kapalıdır (`ALLOW_SIGNUP=false`).
 - Önemli işlemler `audit_logs` tablosuna yazılır.
 
@@ -58,7 +75,7 @@ tests/            Otomatik testler
    git clone https://github.com/xariastudio6020/xaria-seo-ai.git
    cd xaria-seo-ai
    cp .env.example .env
-   nano .env      # POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ENCRYPTION_KEY doldur
+   nano .env      # POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ENCRYPTION_KEY doldur (PAGESPEED_API_KEY önerilir)
    docker compose up -d --build
    ```
    Gizli değerleri üretmek için: `openssl rand -base64 32`

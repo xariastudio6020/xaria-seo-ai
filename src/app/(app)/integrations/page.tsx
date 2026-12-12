@@ -9,7 +9,7 @@ export default async function IntegrationsPage() {
   const { t } = await getDict();
   const st = providerStatus();
   const rows: { key: keyof typeof st; stage: number }[] = [
-    { key: 'pagespeed', stage: 2 }, { key: 'redis', stage: 2 }, { key: 'ai', stage: 3 },
+    { key: 'pagespeed', stage: 2 }, { key: 'ai', stage: 3 },
     { key: 'dataforseo', stage: 3 }, { key: 'google', stage: 4 }, { key: 'stripe', stage: 6 },
   ];
   return (

@@ -7,12 +7,10 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://xaria:${POSTGRES_PASSWORD}@db:5432/xaria_seo
-      REDIS_URL: redis://redis:6379
     ports:
       - "127.0.0.1:3000:3000"   # Dışarıya sadece Caddy üzerinden açılır
     depends_on:
       db: { condition: service_healthy }
-      redis: { condition: service_started }
 
   db:
     image: postgres:16-alpine
@@ -28,12 +26,6 @@ services:
       interval: 5s
       retries: 10
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redisdata:/data
 
   # HTTPS sertifikasını otomatik alır. Caddyfile içindeki alan adını değiştir.
   caddy:
@@ -49,5 +41,4 @@ services:
 
 volumes:
   pgdata:
-  redisdata:
   caddydata:

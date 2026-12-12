@@ -4,7 +4,6 @@ import { z } from 'zod';
 const schema = z.object({
   APP_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL eksik'),
-  REDIS_URL: z.string().optional(),
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET en az 32 karakter olmalı'),
   ENCRYPTION_KEY: z.string().min(32, 'ENCRYPTION_KEY en az 32 karakter olmalı'),
   ALLOW_SIGNUP: z.enum(['true', 'false']).default('false'),
@@ -38,7 +37,6 @@ export function providerStatus() {
     dataforseo: has('DATAFORSEO_LOGIN') && has('DATAFORSEO_PASSWORD'),
     google: has('GOOGLE_CLIENT_ID') && has('GOOGLE_CLIENT_SECRET'),
     stripe: has('STRIPE_SECRET_KEY'),
-    redis: has('REDIS_URL'),
   };
 }
 

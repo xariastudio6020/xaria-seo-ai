@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { getDict } from '@/i18n/server';
 
-const STAGES = { analyzer: 2, keywords: 3, content: 3, google: 4, competitors: 4, reports: 5, visibility: 6, admin: 6 } as const;
+const STAGES = { keywords: 3, content: 3, google: 4, competitors: 4, reports: 5, visibility: 6, admin: 6 } as const;
 type ModuleKey = keyof typeof STAGES;
 
 /** Henüz aktif olmayan modüller. Çalışıyormuş gibi gösterilmez; hangi aşamada geleceği yazılır. */

@@ -139,7 +139,11 @@ export const crawls = pgTable('crawls', {
   siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
   status: crawlStatus('status').notNull().default('queued'),
   pagesCrawled: integer('pages_crawled').notNull().default(0),
+  maxPages: integer('max_pages').notNull().default(50),
+  requestedBy: text('requested_by').references(() => user.id, { onDelete: 'set null' }),
   score: integer('score'),
+  /** robots, sitemap, https, PageSpeed, hata sayıları – rapor sayfası bunu kullanır */
+  summary: jsonb('summary').$type<Record<string, unknown>>(),
   error: text('error'),
   startedAt: timestamp('started_at', { withTimezone: true }),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
@@ -173,10 +177,15 @@ export const issues = pgTable('issues', {
   crawlId: uuid('crawl_id').references(() => crawls.id, { onDelete: 'set null' }),
   pageUrl: text('page_url'),
   code: text('code').notNull(),
+  category: text('category').notNull().default('technical'),
   severity: severity('severity').notNull(),
   title: text('title').notNull(),
   recommendation: text('recommendation').notNull(),
   status: issueStatus('status').notNull().default('open'),
+  /** {n, v, urls} – metinler dile göre i18n/issues.ts'den üretilir */
+  data: jsonb('data').$type<{ n?: number; v?: string | number; urls?: string[] }>(),
+  /** Bu hata ilk ne zaman görüldü (sonraki analizlerde korunur) */
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
 }, (t) => [index('issues_org_site_status_idx').on(t.organizationId, t.siteId, t.status)]);
@@ -192,6 +201,8 @@ export const tasks = pgTable('tasks', {
   description: text('description'),
   /** 1 = en acil */
   priority: integer('priority').notNull().default(3),
+  /** Otomatik görevler: {code, n} – başlık dile göre üretilir */
+  data: jsonb('data').$type<{ code?: string; n?: number; auto?: boolean }>(),
   status: taskStatus('status').notNull().default('todo'),
   createdAt: createdAt(),
   completedAt: timestamp('completed_at', { withTimezone: true }),

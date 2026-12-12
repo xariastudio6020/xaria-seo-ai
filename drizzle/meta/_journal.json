@@ -15,6 +15,13 @@
       "when": 1797032932838,
       "tag": "0001_one_platform_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797033595192,
+      "tag": "0002_analyzer",
+      "breakpoints": true
     }
   ]
 }

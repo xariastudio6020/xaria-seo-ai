@@ -4,6 +4,8 @@ import { tenantRepo } from '@/db/tenant';
 import { requireUser } from '@/lib/auth';
 import { getDict } from '@/i18n/server';
 import { StatCard } from '@/components/StatCard';
+import { issueTexts, issueTitle } from '@/i18n/issues';
+import type { IssueCode } from '@/lib/analyzer/rules';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -49,7 +51,11 @@ export default async function DashboardPage() {
           {d.openTasks.length ? (
             <ul className="list">
               {d.openTasks.map((task) => (
-                <li key={task.id}><span>{task.title}<br /><span className="sub">{task.domain}</span></span><span className="prio">P{task.priority}</span></li>
+                <li key={task.id}>
+                  <span>{task.data?.code && task.data.code in issueTexts[locale] ? issueTitle(locale, task.data.code as IssueCode, { n: task.data.n }) : task.title}
+                    {task.data?.n && task.data.n > 1 ? <span className="sub"> · {task.data.n}×</span> : null}<br /><span className="sub">{task.domain}</span></span>
+                  <span className="prio">P{task.priority}</span>
+                </li>
               ))}
             </ul>
           ) : <div className="empty">{t.dash.noTasks}</div>}
@@ -61,7 +67,7 @@ export default async function DashboardPage() {
         {d.recentCrawls.length ? (
           <ul className="list">
             {d.recentCrawls.map((c) => (
-              <li key={c.id}><span className="domain">{c.domain}</span><span className="sub">{c.score ?? '—'} · {dateFmt.format(c.createdAt)}</span></li>
+              <li key={c.id}><Link href={`/analyzer/${c.id}`} className="domain">{c.domain}</Link><span className="sub">{c.score ?? '—'} · {dateFmt.format(c.createdAt)}</span></li>
             ))}
           </ul>
         ) : <div className="empty">{t.dash.noAnalysis}</div>}

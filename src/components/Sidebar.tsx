@@ -20,7 +20,7 @@ export function Shell({ t, locale, user, org, isPlatformAdmin, stageLabel, child
   const groups: { title: string; items: Item[] }[] = [
     { title: t.overview, items: [{ href: '/dashboard', label: t.dashboard }, { href: '/sites', label: t.sites }] },
     { title: t.seo, items: [
-      { href: '/m/analyzer', label: t.analyzer, stage: 2 },
+      { href: '/analyzer', label: t.analyzer },
       { href: '/m/keywords', label: t.keywords, stage: 3 },
       { href: '/m/content', label: t.content, stage: 3 },
       { href: '/m/google', label: t.google, stage: 4 },
@@ -48,7 +48,7 @@ export function Shell({ t, locale, user, org, isPlatformAdmin, stageLabel, child
           <div key={g.title}>
             <div className="side-group">{g.title}</div>
             {g.items.map((it) => (
-              <Link key={it.href} href={it.href} className={`nav${path === it.href ? ' active' : ''}`}>
+              <Link key={it.href} href={it.href} className={`nav${path === it.href || path.startsWith(it.href + '/') ? ' active' : ''}`}>
                 <span>{it.label}</span>
                 {it.stage && <span className="soon">{stageLabel} {it.stage}</span>}
               </Link>

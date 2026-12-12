@@ -120,3 +120,27 @@ button,input,select{font:inherit;color:inherit}
   .table .hide-sm{display:none}
 }
 @media (max-width:480px){.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:24px}.card{padding:16px}}
+
+/* Analyzer report */
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.checks>div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px}
+.psi{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+.psi>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.psi b{display:block;font-size:22px}.psi span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs a{border:1px solid var(--line2);border-radius:20px;padding:6px 13px;font-size:13px;color:var(--muted2)}
+.tabs a small{color:var(--muted);margin-left:3px}
+.tabs a.on{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.issue{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px;background:var(--bg)}
+.issue-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.issue-head h3{font-size:15px;font-weight:600;flex:1;min-width:200px;overflow-wrap:anywhere}
+.issue-fix{font-size:13.5px;color:var(--muted2);margin-top:10px;line-height:1.65}
+.issue-fix b{color:var(--gold);font-weight:600}
+.issue details{margin-top:10px;font-size:13px}
+.issue summary{cursor:pointer;color:var(--muted);user-select:none}
+.issue details ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:5px;word-break:break-all}
+.issue details ul ul{margin:3px 0 0 14px}
+.issue details a{color:var(--muted2)}
+.issue details a:hover{color:var(--gold)}
+@media (max-width:820px){.psi{grid-template-columns:repeat(2,1fr)}.report-stats{grid-template-columns:1fr 1fr!important}.report-stats>.card:first-child{grid-column:1/-1}}
+.report-stats{grid-template-columns:minmax(220px,1.2fr) repeat(3,minmax(0,1fr))}

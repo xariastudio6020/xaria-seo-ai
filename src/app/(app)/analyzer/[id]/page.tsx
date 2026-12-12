@@ -48,6 +48,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <h1 style={{ marginTop: 6 }}>{site.name}</h1>
         <p><a href={site.url} target="_blank" rel="noopener noreferrer nofollow">{site.url}</a> · {fmt.format(crawl.createdAt)}</p>
       </div>
+      {crawl.status === 'done' && <Link className="btn btn-gold" href="/fixer">{t.nav.fixer} →</Link>}
     </div>
   );
 

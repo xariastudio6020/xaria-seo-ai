@@ -4,7 +4,7 @@ const tr = {
   nav: {
     overview: 'Genel', dashboard: 'Dashboard', sites: 'Web siteleri', seo: 'SEO', analyzer: 'Site analizi', keywords: 'Anahtar kelimeler',
     competitors: 'Rakipler', google: 'Google', content: 'AI içerik', visibility: 'AI görünürlük', reports: 'Raporlar',
-    settings: 'Ayarlar', integrations: 'Entegrasyonlar', admin: 'Yönetim', logout: 'Çıkış yap', language: 'Dil',
+    fixer: 'Düzeltme paketi', settings: 'Ayarlar', integrations: 'Entegrasyonlar', admin: 'Yönetim', logout: 'Çıkış yap', language: 'Dil',
   },
   status: { live: 'Canlı veri', waiting: 'Bağlantı bekliyor', empty: 'Henüz veri yok', stage: 'Aşama' },
   auth: {
@@ -104,6 +104,36 @@ const tr = {
     },
     errors: { not_configured: 'AI sağlayıcısı bağlı değil.', auth: 'AI anahtarı hatalı.', rate_limit: 'AI sağlayıcısı yoğun, biraz sonra tekrar dene.', provider_error: 'AI sağlayıcısı hata verdi, tekrar dene.', timeout: 'Zaman aşımı, tekrar dene.', bad_output: 'AI cevabı okunamadı, tekrar dene.', limit: 'Bu ayki AI içerik limitine ulaştın.', invalid: 'Eksik veya geçersiz alan var.', not_found: 'Bulunamadı.' },
   },
+  fixer: {
+    title: 'Düzeltme paketi', subtitle: 'Sitenin dosyalarını yükle; sistem SEO hatalarını tasarıma dokunmadan düzeltir ve yüklemeye hazır bir paket verir.',
+    how: ['Hosting’den (FTP) sitenin bütün dosyalarını zip olarak indir.', 'Zip’i buraya yükle, düzeltmeleri seç, “Paketi oluştur”a bas.', 'İnen zip’teki RAPOR.html’i aç ve değişiklikleri kontrol et.', 'Zip’teki “site” klasörünün içindekileri FTP ile sitenin ana klasörüne yükle (üzerine yaz).'],
+    safe: 'Tasarım değişmez: sadece <head> etiketleri (başlık, açıklama, canonical…), sitemap/robots, görsel boyutları ve eksik ALT metinleri düzenlenir. Metinler, CSS ve sayfa düzeni aynen kalır. Yüklemeden önce eski dosyaların yedeğini sakla.',
+    site: 'Site', baseUrl: 'Sitenin ana adresi', baseUrlHint: 'Canonical, sitemap ve hreflang bu adrese göre yazılır (ör. https://www.diamondlimousine.at).',
+    lang: 'Varsayılan dil', siteName: 'Marka adı', file: 'Site dosyaları (.zip)', fileHint: 'En fazla 200 MB.',
+    options: 'Düzeltmeler',
+    opt: {
+      meta: 'Başlık ve meta açıklama (eksik, uzun, kısa, aynı olanlar)', canonical: 'Canonical, dil bağlantıları (hreflang), og:url',
+      social: 'Sosyal medya etiketleri (Open Graph)', tech: 'Sayfa dili (lang) ve mobil etiketi (viewport)', sitemap: 'sitemap.xml ve robots.txt',
+      images: 'Büyük görselleri küçült, HTML’e gömülü görselleri dosyaya çıkar', alt: 'Eksik ALT metinleri (AI gerekir)',
+    },
+    aiOn: 'AI açık: başlık, açıklama ve ALT metinleri AI ile yazılır; diğerleri kurallarla.', aiOff: 'AI bağlı değil: uzun başlık ve açıklamalar kısaltılır, eksik başlık H1’den yazılır. Eksik açıklamalar ve ALT metinleri uydurulmaz, raporda “elle bakılacak” olarak listelenir.',
+    business: 'Firma bilgileri (isteğe bağlı) – ana sayfaya LocalBusiness verisi eklenir', bName: 'Firma adı', bPhone: 'Telefon', bEmail: 'E-posta', bStreet: 'Adres', bZip: 'Posta kodu', bCity: 'Şehir', bCountry: 'Ülke kodu',
+    submit: 'Paketi oluştur', working: 'Dosyalar işleniyor… Büyük sitelerde 1–2 dakika sürebilir.', done: 'Paket hazır ve indirildi.',
+    statPages: 'sayfa incelendi', statChanged: 'dosya değişti', statSaved: 'kazanç', statWarnings: 'elle bakılacak',
+    errors: { too_large: 'Zip çok büyük.', too_many_files: 'Zip’te çok fazla dosya var.', bad_zip: 'Zip dosyası okunamadı.', unsafe_path: 'Zip’te güvensiz dosya yolları var.', no_html: 'Zip’te HTML sayfası bulunamadı.', invalid: 'Eksik veya geçersiz alan.', busy: 'Şu an başka bir paket hazırlanıyor, biraz bekle.', error: 'Bir hata oluştu.' },
+    report: {
+      title: 'Değişiklik raporu', intro: 'Bu paketteki her değişiklik aşağıda. Tasarım, metinler ve CSS değiştirilmedi.', upload: 'Yükleme: “site” klasörünün içindekileri sitenin ana klasörüne yükle (üzerine yaz). Bu RAPOR.html dosyasını yükleme.',
+      changes: 'Yapılan değişiklikler', warnings: 'Elle bakman gerekenler', file: 'Dosya', what: 'Ne', before: 'Önce', after: 'Sonra', ai: 'AI', none: 'Yok',
+      kind: {
+        lang: 'Sayfa dili eklendi', viewport: 'Mobil etiketi eklendi', title: 'Başlık', description: 'Meta açıklama', canonical: 'Canonical', 'og:url': 'og:url düzeltildi',
+        hreflang: 'Dil bağlantıları (hreflang)', open_graph: 'Open Graph eklendi', local_business: 'LocalBusiness verisi', inline_images: 'Gömülü görseller dosyaya çıkarıldı',
+        image_compressed: 'Görsel küçültüldü', alt: 'ALT metni eklendi', sitemap_updated: 'Sitemap yenilendi (adres sayısı)', sitemap_created: 'Sitemap oluşturuldu',
+        robots_created: 'robots.txt oluşturuldu', robots_sitemap: 'robots.txt sitemap satırı', title_duplicate: 'Aynı başlık başka sayfada da var',
+        description_manual: 'Açıklama otomatik yazılamadı', inline_image_broken: 'Gömülü görsel bozuk (sayfada görünmüyor) – yeniden ekle', placeholder_links: 'Hiçbir yere gitmeyen link (href="#")',
+        alt_manual: 'ALT metni eksik görsel (AI kapalı)', robots_blocks_all: 'robots.txt bütün siteyi engelliyor', encoding: 'Dosya UTF-8 değil, dokunulmadı', not_a_page: 'Başlığı ve H1’i yok, sayfa sayılmadı (ör. taslak/parça) – dokunulmadı', orphan_page: 'Hiçbir sayfadan link verilmiyor – sitemap’e eklenmedi', ai_failed: 'AI cevap vermedi, kurallar kullanıldı',
+      },
+    },
+  },
   modules: {
     title: 'Bu modül hazırlanıyor', body: 'Bu özellik henüz aktif değil. Çalışmıyor gibi gösterilmez; tamamlandığında burada açılacak.',
     analyzer: 'Siteyi tarar; başlık, meta, H1/H2, ALT, kırık link, hız, mobil, sitemap, robots, canonical ve index durumunu kontrol eder. Her hata için çözüm önerir.',
@@ -123,7 +153,7 @@ const de: Dict = {
   nav: {
     overview: 'Übersicht', dashboard: 'Dashboard', sites: 'Websites', seo: 'SEO', analyzer: 'Website-Analyse', keywords: 'Keywords',
     competitors: 'Wettbewerber', google: 'Google', content: 'KI-Inhalte', visibility: 'KI-Sichtbarkeit', reports: 'Berichte',
-    settings: 'Einstellungen', integrations: 'Integrationen', admin: 'Verwaltung', logout: 'Abmelden', language: 'Sprache',
+    fixer: 'Korrekturpaket', settings: 'Einstellungen', integrations: 'Integrationen', admin: 'Verwaltung', logout: 'Abmelden', language: 'Sprache',
   },
   status: { live: 'Live-Daten', waiting: 'Verbindung ausstehend', empty: 'Noch keine Daten', stage: 'Phase' },
   auth: {
@@ -223,6 +253,36 @@ const de: Dict = {
     },
     errors: { not_configured: 'Kein KI-Anbieter verbunden.', auth: 'KI-Schlüssel ist falsch.', rate_limit: 'KI-Anbieter ausgelastet, bitte später erneut versuchen.', provider_error: 'KI-Anbieterfehler, bitte erneut versuchen.', timeout: 'Zeitüberschreitung, bitte erneut versuchen.', bad_output: 'KI-Antwort nicht lesbar, bitte erneut versuchen.', limit: 'Das KI-Inhaltslimit für diesen Monat ist erreicht.', invalid: 'Fehlende oder ungültige Felder.', not_found: 'Nicht gefunden.' },
   },
+  fixer: {
+    title: 'Korrekturpaket', subtitle: 'Website-Dateien hochladen; das System behebt SEO-Fehler ohne Designänderung und liefert ein fertiges Upload-Paket.',
+    how: ['Alle Website-Dateien per FTP als ZIP herunterladen.', 'ZIP hier hochladen, Korrekturen wählen, „Paket erstellen“ klicken.', 'BERICHT im heruntergeladenen ZIP (RAPOR.html) öffnen und Änderungen prüfen.', 'Inhalt des Ordners „site“ per FTP ins Hauptverzeichnis laden (überschreiben).'],
+    safe: 'Das Design bleibt unverändert: Nur <head>-Tags (Titel, Description, Canonical…), Sitemap/Robots, Bildgrößen und fehlende ALT-Texte werden angepasst. Texte, CSS und Layout bleiben gleich. Vor dem Upload ein Backup der alten Dateien behalten.',
+    site: 'Website', baseUrl: 'Hauptadresse der Website', baseUrlHint: 'Canonical, Sitemap und hreflang werden mit dieser Adresse geschrieben (z. B. https://www.diamondlimousine.at).',
+    lang: 'Standardsprache', siteName: 'Markenname', file: 'Website-Dateien (.zip)', fileHint: 'Max. 200 MB.',
+    options: 'Korrekturen',
+    opt: {
+      meta: 'Titel und Meta-Description (fehlend, zu lang, zu kurz, doppelt)', canonical: 'Canonical, Sprachverknüpfungen (hreflang), og:url',
+      social: 'Social-Media-Tags (Open Graph)', tech: 'Seitensprache (lang) und Mobil-Tag (viewport)', sitemap: 'sitemap.xml und robots.txt',
+      images: 'Große Bilder verkleinern, eingebettete Bilder auslagern', alt: 'Fehlende ALT-Texte (KI erforderlich)',
+    },
+    aiOn: 'KI aktiv: Titel, Descriptions und ALT-Texte schreibt die KI; der Rest nach Regeln.', aiOff: 'Keine KI verbunden: Lange Titel und Descriptions werden gekürzt, fehlende Titel aus der H1 erstellt. Fehlende Descriptions und ALT-Texte werden nicht erfunden, sondern im Bericht als „manuell prüfen“ gelistet.',
+    business: 'Firmendaten (optional) – LocalBusiness-Daten auf der Startseite', bName: 'Firmenname', bPhone: 'Telefon', bEmail: 'E-Mail', bStreet: 'Adresse', bZip: 'PLZ', bCity: 'Ort', bCountry: 'Ländercode',
+    submit: 'Paket erstellen', working: 'Dateien werden verarbeitet… Bei großen Websites 1–2 Minuten.', done: 'Paket ist fertig und wurde heruntergeladen.',
+    statPages: 'Seiten geprüft', statChanged: 'Dateien geändert', statSaved: 'gespart', statWarnings: 'manuell prüfen',
+    errors: { too_large: 'ZIP ist zu groß.', too_many_files: 'Zu viele Dateien im ZIP.', bad_zip: 'ZIP-Datei nicht lesbar.', unsafe_path: 'Unsichere Dateipfade im ZIP.', no_html: 'Keine HTML-Seite im ZIP gefunden.', invalid: 'Fehlende oder ungültige Felder.', busy: 'Gerade wird ein anderes Paket erstellt, bitte kurz warten.', error: 'Ein Fehler ist aufgetreten.' },
+    report: {
+      title: 'Änderungsbericht', intro: 'Alle Änderungen dieses Pakets. Design, Texte und CSS wurden nicht verändert.', upload: 'Upload: Inhalt des Ordners „site“ ins Hauptverzeichnis laden (überschreiben). Diese RAPOR.html nicht hochladen.',
+      changes: 'Durchgeführte Änderungen', warnings: 'Manuell prüfen', file: 'Datei', what: 'Was', before: 'Vorher', after: 'Nachher', ai: 'KI', none: 'Keine',
+      kind: {
+        lang: 'Seitensprache ergänzt', viewport: 'Mobil-Tag ergänzt', title: 'Titel', description: 'Meta-Description', canonical: 'Canonical', 'og:url': 'og:url korrigiert',
+        hreflang: 'Sprachverknüpfungen (hreflang)', open_graph: 'Open Graph ergänzt', local_business: 'LocalBusiness-Daten', inline_images: 'Eingebettete Bilder ausgelagert',
+        image_compressed: 'Bild verkleinert', alt: 'ALT-Text ergänzt', sitemap_updated: 'Sitemap erneuert (Anzahl Adressen)', sitemap_created: 'Sitemap erstellt',
+        robots_created: 'robots.txt erstellt', robots_sitemap: 'Sitemap-Zeile in robots.txt', title_duplicate: 'Gleicher Titel auf anderer Seite',
+        description_manual: 'Description konnte nicht automatisch erstellt werden', inline_image_broken: 'Eingebettetes Bild defekt (nicht sichtbar) – neu einfügen', placeholder_links: 'Link ohne Ziel (href="#")',
+        alt_manual: 'Bild ohne ALT-Text (KI aus)', robots_blocks_all: 'robots.txt sperrt die gesamte Website', encoding: 'Datei nicht UTF-8, unverändert', not_a_page: 'Kein Titel und keine H1 – nicht als Seite behandelt (z. B. Entwurf/Teil), unverändert', orphan_page: 'Von keiner Seite verlinkt – nicht in die Sitemap aufgenommen', ai_failed: 'KI antwortete nicht, Regeln verwendet',
+      },
+    },
+  },
   modules: {
     title: 'Dieses Modul wird vorbereitet', body: 'Diese Funktion ist noch nicht aktiv. Sie wird nicht als funktionierend dargestellt und erscheint hier, sobald sie fertig ist.',
     analyzer: 'Crawlt die Website und prüft Titel, Meta, H1/H2, ALT, defekte Links, Geschwindigkeit, Mobil, Sitemap, Robots, Canonical und Indexierung – mit Lösungsvorschlag je Fehler.',
@@ -240,7 +300,7 @@ const en: Dict = {
   nav: {
     overview: 'Overview', dashboard: 'Dashboard', sites: 'Websites', seo: 'SEO', analyzer: 'Site analysis', keywords: 'Keywords',
     competitors: 'Competitors', google: 'Google', content: 'AI content', visibility: 'AI visibility', reports: 'Reports',
-    settings: 'Settings', integrations: 'Integrations', admin: 'Administration', logout: 'Sign out', language: 'Language',
+    fixer: 'Fix package', settings: 'Settings', integrations: 'Integrations', admin: 'Administration', logout: 'Sign out', language: 'Language',
   },
   status: { live: 'Live data', waiting: 'Connection pending', empty: 'No data yet', stage: 'Phase' },
   auth: {
@@ -339,6 +399,36 @@ const en: Dict = {
       placeholders: 'The text contains [PLACEHOLDERS] that must be filled in.', too_short: 'The text is shorter than requested.',
     },
     errors: { not_configured: 'No AI provider connected.', auth: 'AI key is wrong.', rate_limit: 'AI provider busy, please retry later.', provider_error: 'AI provider error, please retry.', timeout: 'Timed out, please retry.', bad_output: 'AI answer unreadable, please retry.', limit: 'Monthly AI content limit reached.', invalid: 'Missing or invalid fields.', not_found: 'Not found.' },
+  },
+  fixer: {
+    title: 'Fix package', subtitle: 'Upload the site files; the system fixes SEO issues without touching the design and returns a ready-to-upload package.',
+    how: ['Download all site files from your hosting (FTP) as a ZIP.', 'Upload the ZIP here, choose fixes, click “Create package”.', 'Open RAPOR.html in the downloaded ZIP and review the changes.', 'Upload the contents of the “site” folder to the site root via FTP (overwrite).'],
+    safe: 'The design does not change: only <head> tags (title, description, canonical…), sitemap/robots, image sizes and missing ALT texts are edited. Texts, CSS and layout stay the same. Keep a backup of the old files before uploading.',
+    site: 'Website', baseUrl: 'Main address of the site', baseUrlHint: 'Canonical, sitemap and hreflang are written with this address (e.g. https://www.diamondlimousine.at).',
+    lang: 'Default language', siteName: 'Brand name', file: 'Site files (.zip)', fileHint: 'Max. 200 MB.',
+    options: 'Fixes',
+    opt: {
+      meta: 'Title and meta description (missing, long, short, duplicate)', canonical: 'Canonical, language links (hreflang), og:url',
+      social: 'Social media tags (Open Graph)', tech: 'Page language (lang) and mobile tag (viewport)', sitemap: 'sitemap.xml and robots.txt',
+      images: 'Shrink large images, move embedded images to files', alt: 'Missing ALT texts (AI required)',
+    },
+    aiOn: 'AI on: titles, descriptions and ALT texts are written by AI; the rest by rules.', aiOff: 'No AI connected: long titles and descriptions are shortened, missing titles are taken from the H1. Missing descriptions and ALT texts are not invented; they are listed in the report as “check manually”.',
+    business: 'Business details (optional) – adds LocalBusiness data to the homepage', bName: 'Business name', bPhone: 'Phone', bEmail: 'Email', bStreet: 'Street', bZip: 'Postal code', bCity: 'City', bCountry: 'Country code',
+    submit: 'Create package', working: 'Processing files… Large sites can take 1–2 minutes.', done: 'Package is ready and downloaded.',
+    statPages: 'pages checked', statChanged: 'files changed', statSaved: 'saved', statWarnings: 'to check manually',
+    errors: { too_large: 'ZIP is too large.', too_many_files: 'Too many files in the ZIP.', bad_zip: 'ZIP file could not be read.', unsafe_path: 'Unsafe file paths in the ZIP.', no_html: 'No HTML page found in the ZIP.', invalid: 'Missing or invalid fields.', busy: 'Another package is being created, please wait.', error: 'An error occurred.' },
+    report: {
+      title: 'Change report', intro: 'Every change in this package is listed below. Design, texts and CSS were not changed.', upload: 'Upload: copy the contents of the “site” folder to the site root (overwrite). Do not upload this RAPOR.html.',
+      changes: 'Changes made', warnings: 'Check manually', file: 'File', what: 'What', before: 'Before', after: 'After', ai: 'AI', none: 'None',
+      kind: {
+        lang: 'Page language added', viewport: 'Mobile tag added', title: 'Title', description: 'Meta description', canonical: 'Canonical', 'og:url': 'og:url corrected',
+        hreflang: 'Language links (hreflang)', open_graph: 'Open Graph added', local_business: 'LocalBusiness data', inline_images: 'Embedded images moved to files',
+        image_compressed: 'Image shrunk', alt: 'ALT text added', sitemap_updated: 'Sitemap renewed (number of addresses)', sitemap_created: 'Sitemap created',
+        robots_created: 'robots.txt created', robots_sitemap: 'Sitemap line in robots.txt', title_duplicate: 'Same title on another page',
+        description_manual: 'Description could not be written automatically', inline_image_broken: 'Embedded image is broken (not visible) – re-add it', placeholder_links: 'Link without target (href="#")',
+        alt_manual: 'Image without ALT text (AI off)', robots_blocks_all: 'robots.txt blocks the whole site', encoding: 'File is not UTF-8, left unchanged', not_a_page: 'No title and no H1 – not treated as a page (e.g. draft/fragment), unchanged', orphan_page: 'Not linked from any page – not added to the sitemap', ai_failed: 'AI did not respond, rules used',
+      },
+    },
   },
   modules: {
     title: 'This module is being prepared', body: 'This feature is not active yet. It is never shown as working; it will open here once finished.',

@@ -18,5 +18,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt).*)'],
+  // api/fixer büyük dosya yüklemesi alır ve oturumu kendisi kontrol eder (middleware gövde sınırına takılmasın)
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt|api/fixer).*)'],
 };

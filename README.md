@@ -13,6 +13,7 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 | 1 | Mimari, veritabanı, giriş/kayıt, dashboard, site ekleme, DE/TR/EN | ✅ Tamamlandı |
 | 2 | Website Analyzer, teknik SEO kontrolü, SEO puanı, hata raporu | ✅ Tamamlandı |
 | 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ✅ Tamamlandı |
+| 3+ | Düzeltme paketi (statik siteler: zip yükle → düzeltilmiş zip + rapor) | ✅ Tamamlandı |
 | 4 | Google Search Console, rakip analizi, sıralama takibi | ⏳ Sıradaki |
 | 5 | Otomatik optimizasyon, WordPress, PDF rapor | — |
 | 6 | AI Visibility Tracker, abonelik/ödeme, müşteri yönetimi | — |
@@ -71,6 +72,19 @@ Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, iş
 - Düzenleyici (Markdown + önizleme + Google önizlemesi), inceleme notu, onay akışı
   (onaylı içerik düzenlenirse tekrar taslak olur), HTML/Markdown dışa aktarma (FAQ JSON-LD dahil)
 - Aylık AI içerik limiti paket bazında; her AI çağrısı `usage_events`'e yazılır
+
+## Düzeltme paketi (statik HTML siteler)
+
+Menüde **Düzeltme paketi**. Sitenin dosyalarını zip olarak yüklersin (FTP'den indirdiğin klasör), sistem düzeltilmiş bir zip verir:
+
+- `site/` → sadece değişen/yeni dosyalar. FTP'de sitenin ana klasörüne yüklenir (üzerine yaz). Önce yedek al.
+- `RAPOR.html` → her değişikliğin önce/sonra hali ve elle bakman gerekenler. Bu dosya siteye yüklenmez.
+
+Neler yapılır: uzun başlık/açıklama kısaltma (cümle sınırından), canonical, hreflang, `<html lang>`, Open Graph/Twitter, eksik viewport/charset, sitemap.xml ve robots.txt, büyük resimleri sıkıştırma (boyut ve görünüm aynı), HTML içine gömülü base64 resimleri dosyaya çıkarma, sadece senin girdiğin firma bilgisiyle LocalBusiness şeması.
+
+Kurallar: tasarım, CSS ve sayfa metinleri değiştirilmez (sadece `<head>` ve resim dosyaları). Değişiklikler metin olarak eklenir, HTML yeniden yazılmaz; Diamond Limousine'in 13 sayfasında öncesi/sonrası ekran görüntüleri piksel ve konum olarak karşılaştırıldı, fark yok. AI bağlı değilse eksik açıklama ve ALT metinleri uydurulmaz, raporda listelenir. Siteye hiçbir şey otomatik yüklenmez; yüklemeyi sen yaparsın.
+
+Güvenlik: zip yolu kaçışı (`../`), zip bombası, dosya sayısı ve boyut sınırları; oturum zorunlu; aynı anda firma başına tek iş.
 
 ## Güvenlik
 

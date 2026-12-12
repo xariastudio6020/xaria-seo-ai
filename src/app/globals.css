@@ -173,3 +173,12 @@ textarea.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 .side-list li{border-bottom:1px solid var(--line);padding-bottom:9px}
 .side-list li:last-child{border-bottom:none}
 @media (max-width:1100px){.editor{grid-template-columns:1fr}}
+
+/* Fixer */
+.checks-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.check-row{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted2);cursor:pointer}
+.check-row input{accent-color:var(--gold);width:17px;height:17px;margin-top:2px;flex:none}
+.biz{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:8px}
+.biz summary{cursor:pointer;color:var(--muted2);font-size:13.5px}
+.steps{margin-left:18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:var(--muted2);line-height:1.6}
+input[type=file].input{padding:9px}

@@ -20,7 +20,24 @@ export type UserContext = {
   isPlatformAdmin: boolean;
   planCode: string;
   limits: s.PlanLimits;
+  /** Abonelik durumu; "locked" = deneme bitti veya abonelik iptal (veriler okunur, yeni işlem yapılamaz) */
+  subscriptionStatus: 'trialing' | 'active' | 'past_due' | 'canceled' | 'manual';
+  periodEnd: Date | null;
+  locked: boolean;
 };
+
+/** Abonelik aktif değilken: mevcut veriler görünür, yeni iş başlatılamaz. */
+export const LOCKED_LIMITS: s.PlanLimits = { sites: 0, aiArticlesPerMonth: 0, keywordResearch: false, competitors: false, searchConsole: false, pdfReports: false, aiVisibility: false, prioritySupport: false };
+
+export const TRIAL_DAYS = () => Math.max(0, Number(process.env.TRIAL_DAYS ?? 14) || 0);
+
+export function isLocked(isPlatformAdmin: boolean, status: string | null, periodEnd: Date | null, now = new Date()) {
+  if (isPlatformAdmin) return false;
+  if (!status || status === 'canceled') return true;
+  if (status === 'trialing') return !periodEnd || periodEnd.getTime() < now.getTime();
+  // past_due: Stripe ödemeyi yeniden dener; bu sürede erişim açık kalır (sayfada uyarı gösterilir)
+  return false;
+}
 
 /**
  * Yeni kullanıcı için organizasyon oluşturur (yoksa).
@@ -40,10 +57,12 @@ export async function ensureOrganizationForUser(db: DB, user: { id: string; name
       .values({ name: user.name?.trim() || user.email, isPlatformAdmin: first })
       .returning();
     await tx.insert(s.memberships).values({ organizationId: org.id, userId: user.id, role: 'owner' });
+    // Yeni müşteri: TRIAL_DAYS gün PRO deneme (0 = deneme yok, hemen ödeme gerekir)
     await tx.insert(s.subscriptions).values({
       organizationId: org.id,
-      planCode: first ? 'business' : 'basic',
+      planCode: first ? 'business' : 'pro',
       status: first ? 'manual' : 'trialing',
+      currentPeriodEnd: first ? null : new Date(Date.now() + TRIAL_DAYS() * 86_400_000),
     });
     await tx.insert(s.auditLogs).values({ organizationId: org.id, userId: user.id, action: 'organization.created' });
     return org.id;
@@ -58,6 +77,8 @@ export async function getUserContext(db: DB, userId: string): Promise<UserContex
       isPlatformAdmin: s.organizations.isPlatformAdmin,
       role: s.memberships.role,
       planCode: s.subscriptions.planCode,
+      status: s.subscriptions.status,
+      periodEnd: s.subscriptions.currentPeriodEnd,
       limits: s.plans.limits,
     })
     .from(s.memberships)
@@ -69,6 +90,7 @@ export async function getUserContext(db: DB, userId: string): Promise<UserContex
   const r = rows[0];
   if (!r) return null;
   const fallback: s.PlanLimits = { sites: 1, aiArticlesPerMonth: 0, keywordResearch: false, competitors: false, searchConsole: false, pdfReports: false, aiVisibility: false, prioritySupport: false };
+  const locked = isLocked(r.isPlatformAdmin, r.status, r.periodEnd);
   return {
     userId,
     organizationId: r.organizationId,
@@ -76,13 +98,16 @@ export async function getUserContext(db: DB, userId: string): Promise<UserContex
     role: r.role,
     isPlatformAdmin: r.isPlatformAdmin,
     planCode: r.planCode ?? 'basic',
-    limits: r.limits ?? fallback,
+    limits: locked ? LOCKED_LIMITS : r.limits ?? fallback,
+    subscriptionStatus: r.status ?? 'canceled',
+    periodEnd: r.periodEnd ?? null,
+    locked,
   };
 }
 
 export type StartCrawlResult =
   | { ok: true; crawlId: string }
-  | { ok: false; error: 'not_found' | 'already_running' | 'daily_limit' };
+  | { ok: false; error: 'not_found' | 'already_running' | 'daily_limit' | 'locked' };
 
 /** Yönetici olmayan organizasyonlar için günlük analiz limiti */
 export const DAILY_CRAWL_LIMIT = 5;
@@ -109,7 +134,7 @@ export type AddSiteResult =
   | { ok: false; error: UrlError | 'duplicate' | 'limit' };
 
 /** Sadece verilen organizasyonun verisine erişebilen depo. */
-export function tenantRepo(db: DB, ctx: Pick<UserContext, 'organizationId' | 'userId' | 'limits' | 'isPlatformAdmin'>) {
+export function tenantRepo(db: DB, ctx: Pick<UserContext, 'organizationId' | 'userId' | 'limits' | 'isPlatformAdmin'> & { locked?: boolean }) {
   const org = ctx.organizationId;
 
   return {
@@ -149,6 +174,7 @@ export function tenantRepo(db: DB, ctx: Pick<UserContext, 'organizationId' | 'us
       start: async (siteId: string): Promise<StartCrawlResult> => {
         const [site] = await db.select({ id: s.sites.id }).from(s.sites).where(and(eq(s.sites.id, siteId), eq(s.sites.organizationId, org))).limit(1);
         if (!site) return { ok: false, error: 'not_found' };
+        if (ctx.locked) return { ok: false, error: 'locked' };
         const active = await db.select({ id: s.crawls.id }).from(s.crawls)
           .where(and(eq(s.crawls.siteId, siteId), eq(s.crawls.organizationId, org), inArray(s.crawls.status, ['queued', 'running']))).limit(1);
         if (active.length) return { ok: false, error: 'already_running' };

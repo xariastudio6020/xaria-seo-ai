@@ -6,12 +6,13 @@
  * Bir müşteri başka bir müşterinin verisini okuyamaz, değiştiremez.
  */
 import {
-  pgTable, text, timestamp, boolean, integer, uuid, jsonb, pgEnum, uniqueIndex, index, primaryKey, real,
+  pgTable, text, timestamp, boolean, integer, uuid, jsonb, pgEnum, uniqueIndex, index, primaryKey, real, customType,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 /* ---------------------------------------------------------------- Giriş (Better Auth) */
 
@@ -114,10 +115,19 @@ export const subscriptions = pgTable('subscriptions', {
   status: subscriptionStatus('status').notNull().default('manual'),
   stripeCustomerId: text('stripe_customer_id'),
   stripeSubscriptionId: text('stripe_subscription_id'),
+  /** trialing: deneme bitişi; active: dönem sonu */
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex('subscriptions_org_uq').on(t.organizationId)]);
+
+/** İşlenmiş Stripe olayları (aynı olay iki kez işlenmesin) */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  createdAt: createdAt(),
+});
 
 /* ---------------------------------------------------------------- Web siteleri ve analiz */
 
@@ -280,6 +290,9 @@ export const contents = pgTable('contents', {
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   publishedUrl: text('published_url'),
   publishedAt: timestamp('published_at', { withTimezone: true }),
+  /** WordPress yazı ID'si ve durumu (draft/publish) */
+  externalId: text('external_id'),
+  externalStatus: text('external_status'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index('contents_org_status_idx').on(t.organizationId, t.status)]);
@@ -391,6 +404,9 @@ export const visibilityResults = pgTable('visibility_results', {
   position: integer('position'),
   sources: jsonb('sources').$type<string[]>(),
   rawExcerpt: text('raw_excerpt'),
+  /** Cevapta geçen rakipler */
+  competitorMentions: jsonb('competitor_mentions').$type<string[]>(),
+  model: text('model'),
   checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -404,7 +420,9 @@ export const reports = pgTable('reports', {
   period: text('period').notNull(),
   status: text('status').notNull().default('pending'),
   pdfPath: text('pdf_path'),
+  pdf: bytea('pdf'),
   data: jsonb('data').$type<Record<string, unknown>>(),
+  language: text('language').notNull().default('tr'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('reports_site_period_uq').on(t.siteId, t.period)]);
 
@@ -428,3 +446,53 @@ export const auditLogs = pgTable('audit_logs', {
   meta: jsonb('meta').$type<Record<string, unknown>>(),
   createdAt: createdAt(),
 }, (t) => [index('audit_org_date_idx').on(t.organizationId, t.createdAt)]);
+
+/* ---------------------------------------------------------------- Sitedeki değişiklikler (onaylı) */
+
+export const changeStatus = pgEnum('change_status', ['proposed', 'applied', 'rejected', 'rolled_back', 'failed']);
+
+/**
+ * Kullanıcının sitesinde yapılacak / yapılan her değişiklik. Hiçbir değişiklik "proposed" durumundan
+ * kullanıcı onayı olmadan "applied" olamaz. Eski değer uygulamadan hemen önce siteden okunur (geri alma için).
+ */
+export const siteChanges = pgTable('site_changes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id').notNull(),
+  targetUrl: text('target_url'),
+  targetLabel: text('target_label'),
+  field: text('field').notNull(),
+  oldValue: text('old_value'),
+  newValue: text('new_value').notNull(),
+  source: text('source').notNull(),
+  reason: text('reason'),
+  status: changeStatus('status').notNull().default('proposed'),
+  error: text('error'),
+  approvedBy: text('approved_by').references(() => user.id, { onDelete: 'set null' }),
+  appliedAt: timestamp('applied_at', { withTimezone: true }),
+  rolledBackAt: timestamp('rolled_back_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index('site_changes_site_status_idx').on(t.siteId, t.status)]);
+
+/** Düzeltme paketi çalıştırmaları (FTP ile yükleme ve geri alma için 48 saat saklanır). */
+export const fixRuns = pgTable('fix_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').references(() => sites.id, { onDelete: 'cascade' }),
+  /** Sadece değişen/yeni dosyalar (zip, "site/" öneki yok) */
+  files: bytea('files').notNull(),
+  fileList: jsonb('file_list').$type<string[]>().notNull(),
+  summary: jsonb('summary').$type<Record<string, unknown>>(),
+  /** Yüklemeden önce sunucudan indirilen orijinaller (zip) ve sunucuda önceden olmayan dosyalar */
+  backup: bytea('backup'),
+  created: jsonb('created').$type<string[]>(),
+  deployedAt: timestamp('deployed_at', { withTimezone: true }),
+  deployTarget: text('deploy_target'),
+  rolledBackAt: timestamp('rolled_back_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('fix_runs_org_idx').on(t.organizationId)]);

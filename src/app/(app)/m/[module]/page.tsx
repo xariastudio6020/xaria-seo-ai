@@ -2,8 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { getDict } from '@/i18n/server';
 
-const STAGES = { reports: 5, visibility: 6, admin: 6 } as const;
-const MOVED: Record<string, string> = { google: '/search-console', competitors: '/competitors' };
+const STAGES = {} as const;
+const MOVED: Record<string, string> = { google: '/search-console', competitors: '/competitors', reports: '/reports', visibility: '/visibility', admin: '/admin' };
 type ModuleKey = keyof typeof STAGES;
 
 /** Henüz aktif olmayan modüller. Çalışıyormuş gibi gösterilmez; hangi aşamada geleceği yazılır. */

@@ -21,6 +21,8 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 # Veritabanı güncellemesi için (docker compose run app npm run db:migrate)
 COPY --from=build --chown=app:app /app/drizzle ./drizzle
 COPY --from=build --chown=app:app /app/scripts ./scripts
+# PDF raporlar için yazı tipleri
+COPY --from=build --chown=app:app /app/assets ./assets
 COPY --from=build --chown=app:app /app/src/db ./src/db
 COPY --from=deps --chown=app:app /app/node_modules ./node_modules
 COPY --chown=app:app package.json ./

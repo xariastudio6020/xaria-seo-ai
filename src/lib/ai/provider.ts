@@ -12,7 +12,8 @@ export type AiConfig =
   | { configured: true; provider: AiProviderName; model: string }
   | { configured: false; provider: null; model: null };
 
-export type AiRequest = { system: string; prompt: string; maxTokens?: number; temperature?: number; json?: boolean };
+/** images: herkese açık resim adresleri (ör. ALT metni önerisi için modelin resmi görmesi) */
+export type AiRequest = { system: string; prompt: string; maxTokens?: number; temperature?: number; json?: boolean; images?: string[] };
 export type AiResult = { text: string; provider: AiProviderName; model: string; inputTokens: number; outputTokens: number };
 
 export class AiError extends Error {
@@ -48,13 +49,19 @@ export async function complete(req: AiRequest, opts: { env?: Env; fetchImpl?: Fe
   if (cfg.provider === 'anthropic') {
     url = `${(env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com').replace(/\/$/, '')}/v1/messages`;
     headers = { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY!.trim(), 'anthropic-version': '2023-06-01' };
-    body = { model: cfg.model, max_tokens: maxTokens, temperature: req.temperature ?? 0.7, system: req.system, messages: [{ role: 'user', content: req.prompt }] };
+    const content = req.images?.length
+      ? [...req.images.map((u) => ({ type: 'image', source: { type: 'url', url: u } })), { type: 'text', text: req.prompt }]
+      : req.prompt;
+    body = { model: cfg.model, max_tokens: maxTokens, temperature: req.temperature ?? 0.7, system: req.system, messages: [{ role: 'user', content }] };
   } else {
     url = `${(env.OPENAI_BASE_URL ?? 'https://api.openai.com').replace(/\/$/, '')}/v1/chat/completions`;
     headers = { 'content-type': 'application/json', authorization: `Bearer ${env.OPENAI_API_KEY!.trim()}` };
     body = {
       model: cfg.model, max_completion_tokens: maxTokens, temperature: req.temperature ?? 0.7,
-      messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.prompt }],
+      messages: [{ role: 'system', content: req.system }, {
+        role: 'user',
+        content: req.images?.length ? [{ type: 'text', text: req.prompt }, ...req.images.map((u) => ({ type: 'image_url', image_url: { url: u } }))] : req.prompt,
+      }],
       ...(req.json ? { response_format: { type: 'json_object' } } : {}),
     };
   }

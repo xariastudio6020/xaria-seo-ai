@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import type { Dict } from '@/i18n/dictionaries';
+import { FtpDeploy } from './FtpDeploy';
 
 type Site = { id: string; name: string; url: string; defaultLanguage: string };
-type Summary = { pages: number; changed: number; saved: number; warnings: number };
+type Summary = { pages: number; changed: number; saved: number; warnings: number; runId?: string | null };
 const OPTS = ['meta', 'canonical', 'social', 'tech', 'sitemap', 'images', 'alt'] as const;
 
-export function FixerForm({ t, sites, aiReady }: { t: Dict['fixer']; sites: Site[]; aiReady: boolean }) {
+export function FixerForm({ t, ft, sites, aiReady }: { t: Dict['fixer']; ft: Dict['ftp']; sites: Site[]; aiReady: boolean }) {
   const [siteId, setSiteId] = useState(sites[0]?.id ?? '');
   const site = sites.find((s) => s.id === siteId);
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,7 @@ export function FixerForm({ t, sites, aiReady }: { t: Dict['fixer']; sites: Site
 
   const baseDefault = site ? site.url.replace(/\/$/, '') : '';
   return (
+    <>
     <form onSubmit={onSubmit} key={siteId}>
       {error && <div className="alert alert-err" role="alert">{error}</div>}
       {busy && <div className="alert alert-warn" role="status">{t.working}</div>}
@@ -103,5 +105,9 @@ export function FixerForm({ t, sites, aiReady }: { t: Dict['fixer']; sites: Site
         <button className="btn btn-gold" disabled={busy}>{busy ? '…' : t.submit}</button>
       </fieldset>
     </form>
+    {summary?.runId && summary.changed > 0 && (
+      <FtpDeploy t={ft} runId={summary.runId} files={summary.changed} defaultHost={site ? `ftp.${new URL(site.url).hostname.replace(/^www\./, '')}` : ''} />
+    )}
+    </>
   );
 }

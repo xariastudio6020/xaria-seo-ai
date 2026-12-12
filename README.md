@@ -15,8 +15,8 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 | 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ✅ Tamamlandı |
 | 3+ | Düzeltme paketi (statik siteler: zip yükle → düzeltilmiş zip + rapor) | ✅ Tamamlandı |
 | 4 | Google Search Console, rakip analizi, sıralama takibi | ✅ Tamamlandı |
-| 5 | Otomatik optimizasyon, WordPress, PDF rapor | ⏳ Sıradaki |
-| 6 | AI Visibility Tracker, abonelik/ödeme, müşteri yönetimi | — |
+| 5 | Otomatik optimizasyon (WordPress + FTP), aylık PDF rapor | ✅ Tamamlandı |
+| 6 | AI görünürlük, Stripe abonelik, yönetim paneli | ✅ Tamamlandı |
 
 ## Teknoloji
 
@@ -90,6 +90,36 @@ Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, iş
 6. Uygulamada **Search Console → Google ile bağlan**.
 
 Not: Google uygulaması "Testing" durumundayken bağlantı 7 günde bir sona erer (sayfada "tekrar bağlan" çıkar). Kalıcı olması için Audience'ta **Publish app**; giriş sırasında "Google bu uygulamayı doğrulamadı" uyarısında *Gelişmiş → devam et*.
+
+## Otomatik optimizasyon (Aşama 5)
+
+**WordPress siteleri** (Otomatik optimizasyon menüsü):
+1. WordPress → Kullanıcılar → Profil → *Uygulama şifreleri* → yeni şifre ("XARIA SEO"). Normal şifre kullanılmaz, istendiğinde WordPress'ten silinebilir.
+2. SEO başlığı/açıklaması için **XARIA SEO Connector** eklentisi (sayfadan indirilir, WordPress → Eklentiler → Eklenti yükle). Yoast, Rank Math veya – SEO eklentisi yoksa – kendi alanlarını kullanır.
+3. Sistem siteyi tarar ve **öneri** üretir: uzun/eksik/aynı başlık, uzun/kısa/eksik açıklama, ALT metni olmayan resimler (AI resmi görerek önerir). AI yoksa sadece kısaltma önerilir; eksik metin uydurulmaz.
+4. Önerileri düzenleyip **seçtiklerini onaylarsın**. Onaylanmayan hiçbir şey değişmez. Uygulamadan hemen önce sitedeki değer okunur ve saklanır; tarama ile onay arasında sitede değiştiyse üzerine yazılmaz. Yazılan değer geri okunarak doğrulanır.
+5. Her değişiklik **geri alınabilir** (sonradan elle değiştirildiyse dokunulmaz).
+6. Onaylanmış AI içerikleri WordPress'e **taslak** (veya izin varsa yayında) olarak gönderilir.
+
+**Statik siteler (HTML)**: Düzeltme paketi oluşturulduktan sonra aynı sayfada **Siteye yükle (FTP)**: bağlantı testi (klasörde index dosyası yoksa yüklemez) → onay kutusu → önce sunucudaki eski dosyaların yedeği → yükleme. Yedek indirilebilir, tek tıkla geri alınır. FTP şifresi kaydedilmez. Paket 48 saat saklanır.
+
+**Aylık PDF rapor** (Raporlar): SEO puanı ve hatalar, Search Console tıklama/gösterim (önceki aya göre), en çok tıklanan aramalar ve sayfalar, sıralamalar, içerikler, sitede yapılan değişiklikler, rakipler, AI görünürlük, öncelikli işler. DE/TR/EN. Her ayın ilk günlerinde geçen ay için otomatik oluşturulur. Veri olmayan bölümde "veri yok" yazar.
+
+## AI görünürlük, abonelik, yönetim (Aşama 6)
+
+- **AI görünürlük**: site başına en fazla 20 soru. Bağlı servislere (Claude, ChatGPT API, Gemini, Perplexity) sorulur; markanın geçip geçmediği, kaçıncı sırada anıldığı, hangi rakiplerin geçtiği, kaynaklarda siteye link olup olmadığı kaydedilir. Haftada bir otomatik. Görünürlük garantisi verilmez; API cevapları uygulamalardan farklı olabilir.
+- **Abonelik (Stripe)**: yeni müşteri `TRIAL_DAYS` gün PRO deneme ile başlar. Ödeme Stripe Checkout'ta yapılır (kart bilgisi bu sisteme gelmez), kart/fatura/iptal Stripe müşteri portalında. Durum sadece imzası doğrulanmış webhook ile değişir; aynı olay iki kez işlenmez. Deneme biterse veya abonelik iptal olursa hesap **kilitlenir**: veriler görünür, yeni iş başlatılamaz.
+- **Yönetim** (sadece senin hesabın): müşteriler, paket/durum, bitiş tarihi, site sayısı, bu ayki AI kullanımı ve sağlayıcı maliyeti, aylık gelir (aktif abonelikler), elle paket değiştirme / gün ekleme, son işlemler.
+
+### Stripe kurulumu (müşteriye satmaya başlarken)
+
+1. dashboard.stripe.com → Ürünler: BASIC 49 €, PRO 99 €, BUSINESS 149 € (aylık, yinelenen). Her birinin fiyat ID'sini (`price_...`) `.env`'e yaz: `STRIPE_PRICE_BASIC/PRO/BUSINESS`.
+2. Geliştiriciler → API anahtarları → gizli anahtar → `STRIPE_SECRET_KEY`.
+3. Geliştiriciler → Webhook → uç nokta `https://seo.xariastudio.com/api/stripe/webhook`, olaylar: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed` → imza anahtarı → `STRIPE_WEBHOOK_SECRET`.
+4. Ayarlar → Müşteri portalı: abonelik iptali ve paket değişikliğini aç.
+5. Yeni kayıtları açmak için `ALLOW_SIGNUP=true`.
+
+Not: Stripe webhook'u için sistemin internetten erişilebilir olması gerekir (sunucu). Kendi bilgisayarında çalışırken online ödeme çalışmaz; müşterileri Yönetim sayfasından elle yönetebilirsin.
 
 ## Düzeltme paketi (statik HTML siteler)
 

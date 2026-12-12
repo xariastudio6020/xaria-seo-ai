@@ -19,7 +19,7 @@ export default async function FixerPage() {
       <div className="editor">
         <section className="card">
           {sites.length
-            ? <FixerForm t={f} aiReady={aiConfig().configured} sites={sites.map((s) => ({ id: s.id, name: s.name, url: s.url, defaultLanguage: s.defaultLanguage }))} />
+            ? <FixerForm t={f} ft={t.ftp} aiReady={aiConfig().configured} sites={sites.map((s) => ({ id: s.id, name: s.name, url: s.url, defaultLanguage: s.defaultLanguage }))} />
             : <div className="empty">{t.analyzer.noSites} <Link href="/sites" style={{ color: 'var(--gold)' }}>{t.analyzer.addSite}</Link></div>}
         </section>
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

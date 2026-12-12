@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { db } from '@/db/client';
 import { getUserContext, tenantRepo } from '@/db/tenant';
-import { auditLogs } from '@/db/schema';
+import { auditLogs, fixRuns } from '@/db/schema';
 import { getAuth } from '@/lib/auth';
 import { getLocale } from '@/i18n/server';
 import { aiConfig } from '@/lib/ai/provider';
@@ -73,13 +73,23 @@ export async function POST(req: Request) {
       organizationId: ctx.organizationId, userId: ctx.userId, action: 'fixer.package', target: o.baseUrl,
       meta: { pages: result.stats.pages, changedFiles: result.stats.changedFiles, changes: result.changes.length, warnings: result.warnings.length, bytesSaved: result.stats.bytesSaved },
     });
+    // Siteye FTP ile yükleme için 48 saat sakla (sadece değişen dosyalar; rapor hariç)
+    let runId: string | null = null;
+    if (o.siteId && result.files.size) {
+      const [run] = await db.insert(fixRuns).values({
+        organizationId: ctx.organizationId, siteId: o.siteId, files: Buffer.from(writeZip(result.files)), fileList: [...result.files.keys()].sort(),
+        summary: { pages: result.stats.pages, changed: result.stats.changedFiles, saved: result.stats.bytesSaved, baseUrl: o.baseUrl },
+        expiresAt: new Date(Date.now() + 48 * 3600_000), createdBy: ctx.userId,
+      }).returning({ id: fixRuns.id });
+      runId = run.id;
+    }
     const host = (() => { try { return new URL(o.baseUrl).hostname.replace(/[^a-z0-9.-]/gi, ''); } catch { return 'site'; } })();
     return new Response(Buffer.from(zip), {
       headers: {
         'content-type': 'application/zip',
         'content-disposition': `attachment; filename="${host}-seo-paket.zip"`,
         'cache-control': 'no-store',
-        'x-fix-summary': JSON.stringify({ pages: result.stats.pages, changed: result.stats.changedFiles, saved: result.stats.bytesSaved, warnings: result.warnings.length }),
+        'x-fix-summary': JSON.stringify({ pages: result.stats.pages, changed: result.stats.changedFiles, saved: result.stats.bytesSaved, warnings: result.warnings.length, runId }),
       },
     });
   } catch (e) {

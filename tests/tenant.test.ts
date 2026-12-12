@@ -37,7 +37,9 @@ d('tenant isolation', () => {
     expect(a.isPlatformAdmin).toBe(true);
     expect(a.planCode).toBe('business');
     expect(b.isPlatformAdmin).toBe(false);
-    expect(b.planCode).toBe('basic');
+    expect(b.planCode).toBe('pro');
+    expect(b.subscriptionStatus).toBe('trialing');
+    expect(b.locked).toBe(false);
     expect(a.organizationId).not.toBe(b.organizationId);
   });
 
@@ -67,7 +69,8 @@ d('tenant isolation', () => {
   });
 
   it('paket limiti uygulanır (BASIC = 1 site)', async () => {
-    expect(await tenantRepo(db, b).sites.add({ url: 'ikinci-site.at' })).toEqual({ ok: false, error: 'limit' });
+    // Yeni müşteriler PRO denemeyle başlar; BASIC limiti (1 site) ile dene
+    expect(await tenantRepo(db, { ...b, limits: { ...b.limits, sites: 1 } }).sites.add({ url: 'ikinci-site.at' })).toEqual({ ok: false, error: 'limit' });
   });
 
   it('güvensiz adresler eklenmez', async () => {

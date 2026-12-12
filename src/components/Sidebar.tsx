@@ -27,12 +27,14 @@ export function Shell({ t, locale, user, org, isPlatformAdmin, stageLabel, child
       { href: '/rankings', label: t.rankings },
       { href: '/search-console', label: t.google },
       { href: '/competitors', label: t.competitors },
-      { href: '/m/reports', label: t.reports, stage: 5 },
-      { href: '/m/visibility', label: t.visibility, stage: 6 },
+      { href: '/wordpress', label: t.wordpress },
+      { href: '/reports', label: t.reports },
+      { href: '/visibility', label: t.visibility },
     ] },
     { title: t.settings, items: [
       { href: '/integrations', label: t.integrations },
-      ...(isPlatformAdmin ? [{ href: '/m/admin', label: t.admin, stage: 6 }] : []),
+      { href: '/billing', label: t.billing },
+      ...(isPlatformAdmin ? [{ href: '/admin', label: t.admin }] : []),
     ] },
   ];
 

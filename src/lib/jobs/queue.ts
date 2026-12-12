@@ -7,7 +7,7 @@ import * as s from '../../db/schema';
 
 type DB = PostgresJsDatabase<typeof s>;
 
-export type JobType = 'gsc_sync' | 'rank_check' | 'competitor_check' | 'competitor_keywords';
+export type JobType = 'gsc_sync' | 'rank_check' | 'competitor_check' | 'competitor_keywords' | 'wp_scan' | 'wp_apply' | 'wp_rollback' | 'report' | 'visibility_check';
 
 export async function enqueue(db: DB, j: { organizationId: string; siteId: string; type: JobType; payload?: Record<string, unknown>; runAfter?: Date }) {
   const rows = await db.insert(s.jobs).values({
@@ -48,5 +48,6 @@ export async function failStaleJobs(db: DB) {
 
 /** Eski bitmiş işleri temizle (30 gün). */
 export async function pruneJobs(db: DB) {
+  await db.delete(s.fixRuns).where(lt(s.fixRuns.expiresAt, new Date()));
   await db.delete(s.jobs).where(and(sql`${s.jobs.status} in ('done', 'failed')`, lt(s.jobs.createdAt, new Date(Date.now() - 30 * 86_400_000))));
 }

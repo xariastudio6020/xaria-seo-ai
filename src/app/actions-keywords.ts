@@ -29,6 +29,7 @@ export async function researchKeywords(_prev: ResearchState, formData: FormData)
   const { ctx } = await requireUser();
   const p = input.safeParse(Object.fromEntries(formData));
   if (!p.success) return { error: 'invalid' };
+  if (!ctx.isPlatformAdmin && !ctx.limits.keywordResearch) return { error: 'plan' };
   const repo = tenantRepo(db, ctx);
   const site = await repo.sites.get(p.data.siteId);
   if (!site) return { error: 'invalid' };

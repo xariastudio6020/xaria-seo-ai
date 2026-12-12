@@ -14,6 +14,11 @@ import { createFetcher, type FetcherOptions } from '../crawler/safe-fetch';
 import { runPageSpeed, type PageSpeedResult } from '../analyzer/pagespeed';
 import { buildSnapshot, COMPARE_PAGES } from '../competitors/snapshot';
 import { enqueue } from './queue';
+import { wpApply, wpRollback, wpScan, WpJobError, type WpOptions } from '../wordpress/ops';
+import { buildReportData } from '../reports/data';
+import { renderReportPdf, type ReportLang } from '../reports/pdf';
+import { analyzeAnswer, ask, EngineError, engines } from '../visibility/engines';
+
 
 type DB = PostgresJsDatabase<typeof s>;
 type Job = typeof s.jobs.$inferSelect;
@@ -222,10 +227,11 @@ export async function competitorKeywords(db: DB, job: Job, o: HandlerOptions = {
   return { domains: n, costUsd: Math.round(cost * 10000) / 10000 };
 }
 
-export const HANDLERS = { gsc_sync: gscSync, rank_check: rankCheck, competitor_check: competitorCheck, competitor_keywords: competitorKeywords } as const;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const HANDLERS: Record<string, (db: DB, job: Job, o?: any) => Promise<Record<string, unknown>>> = { gsc_sync: gscSync, rank_check: rankCheck, competitor_check: competitorCheck, competitor_keywords: competitorKeywords };
 
-export async function runJob(db: DB, job: Job, o: HandlerOptions = {}) {
-  const h = HANDLERS[job.type as keyof typeof HANDLERS];
+export async function runJob(db: DB, job: Job, o: MoreOptions = {}) {
+  const h = HANDLERS[job.type];
   if (!h) throw new JobError('unknown_type');
   return h(db, job, o);
 }
@@ -276,5 +282,101 @@ async function scheduleInner(db: DB, env: Record<string, string | undefined>) {
     group by organization_id, site_id
     having bool_or(not is_own) and coalesce(min(last_checked_at), 'epoch') < now() - interval '7 days'`);
   for (const c of comp) if (await enqueue(db, { organizationId: c.org, siteId: c.site_id, type: 'competitor_check' })) n++;
+
+  // Aylık PDF rapor: ayın ilk 5 gününde, geçen ay için (paket izin veriyorsa ve en az bir analiz varsa)
+  const now = new Date();
+  if (now.getUTCDate() <= 5) {
+    const period = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+    const due = await db.execute<{ org: string; site_id: string }>(sql`
+      select st.organization_id as org, st.id as site_id from sites st
+      join organizations o on o.id = st.organization_id
+      left join subscriptions sub on sub.organization_id = o.id
+      left join plans p on p.code = sub.plan_code
+      where (o.is_platform_admin or ((p.limits->>'pdfReports')::boolean and sub.status in ('active', 'trialing', 'manual')))
+        and not exists (select 1 from reports r where r.site_id = st.id and r.period = ${period})
+        and exists (select 1 from crawls c where c.site_id = st.id and c.status = 'done')`);
+    for (const d of due) if (await enqueue(db, { organizationId: d.org, siteId: d.site_id, type: 'report', payload: { period } })) n++;
+  }
+
+  // AI görünürlük: haftada bir (en az bir AI servisi bağlıysa)
+  if (engines(env).length) {
+    const vis = await db.execute<{ org: string; site_id: string }>(sql`
+      select vp.organization_id as org, vp.site_id from visibility_prompts vp
+      join organizations o on o.id = vp.organization_id
+      left join subscriptions sub on sub.organization_id = o.id
+      left join plans p on p.code = sub.plan_code
+      where vp.active and (o.is_platform_admin or ((p.limits->>'aiVisibility')::boolean and sub.status in ('active', 'trialing', 'manual')))
+      group by vp.organization_id, vp.site_id
+      having coalesce((select max(r.checked_at) from visibility_results r join visibility_prompts v2 on v2.id = r.prompt_id where v2.site_id = vp.site_id), 'epoch') < now() - interval '7 days'`);
+    for (const v of vis) if (await enqueue(db, { organizationId: v.org, siteId: v.site_id, type: 'visibility_check' })) n++;
+  }
   return n;
 }
+
+/* ------------------------------------------------------------ Aşama 5–6 işleri */
+
+
+export type MoreOptions = HandlerOptions & WpOptions & {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  aiVisFetch?: any;
+};
+
+async function wrapWp<T>(fn: () => Promise<T>) {
+  try { return await fn(); } catch (e) {
+    if (e instanceof WpJobError) throw new JobError(e.code, e.retry);
+    throw e;
+  }
+}
+
+export async function reportJob(db: DB, job: Job) {
+  const site = await siteOf(db, job);
+  const period = String(job.payload.period ?? '');
+  if (!/^\d{4}-\d{2}$/.test(period)) throw new JobError('bad_period');
+  const lang = (['tr', 'de', 'en'].includes(String(job.payload.language)) ? job.payload.language : ['tr', 'de', 'en'].includes(site.defaultLanguage) ? site.defaultLanguage : 'tr') as ReportLang;
+  const data = await buildReportData(db, job.organizationId, site.id, period);
+  const pdf = await renderReportPdf(data, lang);
+  await db.insert(s.reports).values({ organizationId: job.organizationId, siteId: site.id, period, status: 'done', pdf, data: data as unknown as Record<string, unknown>, language: lang })
+    .onConflictDoUpdate({ target: [s.reports.siteId, s.reports.period], set: { status: 'done', pdf, data: data as unknown as Record<string, unknown>, language: lang, createdAt: new Date() } });
+  return { period, bytes: pdf.length };
+}
+
+export const MAX_PROMPTS_PER_SITE = 20;
+
+export async function visibilityJob(db: DB, job: Job, o: MoreOptions = {}) {
+  const env = o.env ?? process.env;
+  const site = await siteOf(db, job);
+  const list = engines(env);
+  if (!list.length) throw new JobError('no_engines');
+  const prompts = await db.select().from(s.visibilityPrompts)
+    .where(and(eq(s.visibilityPrompts.organizationId, job.organizationId), eq(s.visibilityPrompts.siteId, site.id), eq(s.visibilityPrompts.active, true)))
+    .orderBy(asc(s.visibilityPrompts.createdAt)).limit(MAX_PROMPTS_PER_SITE);
+  let ok = 0; let failed = 0; let tokens = 0; let lastErr: EngineError | null = null;
+  for (const p of prompts) {
+    for (const e of list) {
+      try {
+        const a = await ask(e, p.prompt, { env, fetchImpl: o.aiVisFetch });
+        tokens += a.tokens;
+        const r = analyzeAnswer(a, p.brandTerms, p.competitorTerms ?? [], site.domain);
+        await db.insert(s.visibilityResults).values({
+          organizationId: job.organizationId, promptId: p.id, engine: e.id, model: e.model, mentioned: r.mentioned, position: r.position,
+          sources: a.sources.slice(0, 20), competitorMentions: r.competitorMentions, rawExcerpt: a.text.slice(0, 4000),
+        });
+        ok++;
+      } catch (err) {
+        failed++;
+        if (err instanceof EngineError) lastErr = err;
+      }
+    }
+  }
+  if (tokens) await db.insert(s.usageEvents).values({ organizationId: job.organizationId, kind: 'ai_tokens', amount: tokens, meta: { purpose: 'visibility', siteId: site.id } });
+  if (!ok && lastErr) throw new JobError(`ai_${lastErr.code}`, lastErr.code !== 'auth');
+  return { prompts: prompts.length, engines: list.length, ok, failed };
+}
+
+Object.assign(HANDLERS, {
+  wp_scan: (db: DB, job: Job, o: MoreOptions = {}) => wrapWp(() => wpScan(db, job, o)),
+  wp_apply: (db: DB, job: Job, o: MoreOptions = {}) => wrapWp(() => wpApply(db, job, o)),
+  wp_rollback: (db: DB, job: Job, o: MoreOptions = {}) => wrapWp(() => wpRollback(db, job, o)),
+  report: (db: DB, job: Job) => reportJob(db, job),
+  visibility_check: (db: DB, job: Job, o: MoreOptions = {}) => visibilityJob(db, job, o),
+});

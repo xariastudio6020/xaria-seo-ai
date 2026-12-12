@@ -36,7 +36,8 @@ export function providerStatus() {
     ai: has('ANTHROPIC_API_KEY') || has('OPENAI_API_KEY'),
     dataforseo: has('DATAFORSEO_LOGIN') && has('DATAFORSEO_PASSWORD'),
     google: has('GOOGLE_CLIENT_ID') && has('GOOGLE_CLIENT_SECRET'),
-    stripe: has('STRIPE_SECRET_KEY'),
+    stripe: has('STRIPE_SECRET_KEY') && has('STRIPE_WEBHOOK_SECRET') && has('STRIPE_PRICE_BASIC') && has('STRIPE_PRICE_PRO') && has('STRIPE_PRICE_BUSINESS'),
+    visibility: has('ANTHROPIC_API_KEY') || (has('OPENAI_API_KEY') && has('OPENAI_MODEL')) || (has('GEMINI_API_KEY') && has('GEMINI_MODEL')) || has('PERPLEXITY_API_KEY'),
   };
 }
 

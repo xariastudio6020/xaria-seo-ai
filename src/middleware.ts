@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 
-const PUBLIC = ['/login', '/register', '/api/auth', '/api/health'];
+const PUBLIC = ['/login', '/register', '/api/auth', '/api/health', '/api/stripe/webhook'];
 
 /** Hızlı ön kontrol: oturum çerezi yoksa giriş sayfasına gönder.
  *  Asıl doğrulama her sayfada sunucu tarafında requireUser() ile yapılır. */

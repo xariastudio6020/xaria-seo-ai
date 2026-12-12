@@ -3,6 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // Çalışma anında kendi dosyalarını (yazı tipi verisi vb.) okuyan paketler paketlenmez
+  serverExternalPackages: ['pdfkit', 'basic-ftp', 'stripe'],
+  // PDF yazı tipleri standalone çıktıya da kopyalansın
+  outputFileTracingIncludes: { '/**': ['./assets/fonts/**'] },
   async headers() {
     return [
       {

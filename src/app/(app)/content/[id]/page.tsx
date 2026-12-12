@@ -7,11 +7,14 @@ import { requireUser } from '@/lib/auth';
 import { getDict } from '@/i18n/server';
 import { ContentEditor } from '@/components/ContentEditor';
 import { setContentStatus } from '@/app/actions-content';
+import { wpPublishAction } from '@/app/actions-ops';
+import { opsRepo } from '@/db/tenant-ops';
 
 export const metadata = { title: 'Content' };
 
-export default async function ContentDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function ContentDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const { ctx } = await requireUser();
   const { t, locale } = await getDict();
@@ -19,6 +22,8 @@ export default async function ContentDetail({ params }: { params: Promise<{ id: 
   const data = await tenantRepo(db, ctx).content.get(id);
   if (!data || !data.site || data.content.status === 'archived') notFound();
   const { content, site } = data;
+  const wpSt = await opsRepo(db, ctx).wp.status(site.id);
+  const w = t.wp;
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const badge = { draft: 'b-wait', approved: 'b-live', published: 'b-live', archived: 'b-empty' } as const;
   const path = (u: string) => { try { return new URL(u).pathname; } catch { return u; } };
@@ -63,6 +68,21 @@ export default async function ContentDetail({ params }: { params: Promise<{ id: 
               <ul className="side-list">{content.warnings.map((w) => <li key={w} style={{ color: 'var(--warn)' }}>⚠ {(c.warnings as Record<string, string>)[w] ?? w}</li>)}</ul>
             </section>
           )}
+
+          <section className="card">
+            <h2>{w.publish}</h2>
+            {sp.wp === 'sent' && <div className="alert alert-ok">{w.sent}</div>}
+            {sp.wpError && <div className="alert alert-err">{(w.errors as Record<string, string>)[sp.wpError] ?? (sp.wpError === 'approve_first' ? w.approveFirst : sp.wpError === 'not_connected' ? w.notConnected : sp.wpError)}</div>}
+            {content.publishedUrl && <p className="sub" style={{ marginBottom: 8 }}>{content.externalStatus ?? ''} · <a href={content.publishedUrl} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--gold)' }}>{w.openWp}</a></p>}
+            {!wpSt ? <p className="hint">{w.notConnected} <Link href={`/wordpress?site=${site.id}`} style={{ color: 'var(--gold)' }}>→</Link></p>
+              : content.status !== 'approved' && content.status !== 'published' ? <p className="hint">{w.approveFirst}</p>
+              : !content.externalId && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <form action={wpPublishAction}><input type="hidden" name="id" value={content.id} /><input type="hidden" name="status" value="draft" /><button className="btn btn-gold" style={{ width: '100%' }}>{w.publishDraft}</button></form>
+                  {wpSt.canPublish && <form action={wpPublishAction}><input type="hidden" name="id" value={content.id} /><input type="hidden" name="status" value="publish" /><button className="btn btn-ghost" style={{ width: '100%' }}>{w.publishLive}</button></form>}
+                </div>
+              )}
+          </section>
 
           <section className="card">
             <h2>{c.export}</h2>

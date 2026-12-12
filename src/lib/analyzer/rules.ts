@@ -145,8 +145,9 @@ export function analyze(r: CrawlResult, psi: PageSpeedResult | null = null): Fin
     const x = p.parsed;
     if (!x) continue; // HTML değil
     if (p.duplicateOf) {
-      // Aynı içerik iki adreste: sadece bir kez raporla, hataları ikinci kez sayma
-      if (!x.canonical || x.canonical === url) out.push(f('duplicate_content', url, { v: p.duplicateOf }));
+      // Aynı içerik iki adreste: sadece bir kez raporla, hataları ikinci kez sayma.
+      // noindex sayfa Google dizinine girmediği için kopya içerik sorunu oluşturmaz.
+      if ((!x.canonical || x.canonical === url) && !isNoindex(p)) out.push(f('duplicate_content', url, { v: p.duplicateOf }));
       continue;
     }
 

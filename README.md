@@ -65,6 +65,19 @@ Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, iş
 - İlk kayıt olan kullanıcı yönetici olur. Sonrasında kayıt kapalıdır (`ALLOW_SIGNUP=false`).
 - Önemli işlemler `audit_logs` tablosuna yazılır.
 
+## Kendi Windows bilgisayarında çalıştırma (ücretsiz)
+
+1. **Docker Desktop**'ı kur: https://www.docker.com/products/docker-desktop/ → kurulumdan sonra bilgisayarı yeniden başlat,
+   Docker Desktop'ı aç ve altta "Engine running" yazısını bekle.
+2. GitHub'da bu repoda **Code → Download ZIP**. Zip'i ör. `C:\xaria-seo-ai` klasörüne aç.
+3. Klasördeki **`baslat.bat`** dosyasına çift tıkla. İlk seferde 5–10 dakika sürer; bitince tarayıcı `http://localhost:3000` adresini açar.
+4. **Hesap oluştur** ile kendi hesabını aç (ilk hesap yönetici olur), **Web siteleri**'nden siteni ekle, **Site analizi** → **Analizi başlat**.
+
+- Durdurmak: `durdur.bat` (veriler silinmez). Tekrar başlatmak: `baslat.bat`.
+- Yeni sürüm: yeni zip'i aynı klasöre aç (üzerine yaz, `.env` dosyasını silme) → `guncelle.bat`.
+- Hız ölçümü için `.env` dosyasındaki `PAGESPEED_API_KEY=` satırına ücretsiz Google anahtarını yaz → `guncelle.bat`.
+- Sistem sadece bilgisayar açıkken ve Docker Desktop çalışırken çalışır.
+
 ## Sunucuya kurulum (bir kere)
 
 1. AB'de bir VPS kirala (ör. Hetzner, Ubuntu 24.04, 2 GB RAM yeterli) ve Docker kur:

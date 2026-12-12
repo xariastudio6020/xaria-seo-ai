@@ -14,8 +14,8 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 | 2 | Website Analyzer, teknik SEO kontrolü, SEO puanı, hata raporu | ✅ Tamamlandı |
 | 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ✅ Tamamlandı |
 | 3+ | Düzeltme paketi (statik siteler: zip yükle → düzeltilmiş zip + rapor) | ✅ Tamamlandı |
-| 4 | Google Search Console, rakip analizi, sıralama takibi | ⏳ Sıradaki |
-| 5 | Otomatik optimizasyon, WordPress, PDF rapor | — |
+| 4 | Google Search Console, rakip analizi, sıralama takibi | ✅ Tamamlandı |
+| 5 | Otomatik optimizasyon, WordPress, PDF rapor | ⏳ Sıradaki |
 | 6 | AI Visibility Tracker, abonelik/ödeme, müşteri yönetimi | — |
 
 ## Teknoloji
@@ -72,6 +72,24 @@ Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, iş
 - Düzenleyici (Markdown + önizleme + Google önizlemesi), inceleme notu, onay akışı
   (onaylı içerik düzenlenirse tekrar taslak olur), HTML/Markdown dışa aktarma (FAQ JSON-LD dahil)
 - Aylık AI içerik limiti paket bazında; her AI çağrısı `usage_events`'e yazılır
+
+## Search Console, sıralama takibi, rakipler (Aşama 4)
+
+- **Search Console:** Google ile bağlan (sadece okuma izni, PKCE, token veritabanında şifreli). Son 28 gün tıklama/gösterim/CTR/ortalama pozisyon ve önceki 28 günle karşılaştırma, günlük grafik, en çok tıklanan aramalar ve sayfalar, sitemap durumu. Günde bir otomatik güncellenir. Bağlantı kaldırılınca token Google'da da iptal edilir ve veriler silinir.
+- **Sıralama takibi:** "Takip et" işaretli kelimeler. İki kaynak, ayrı gösterilir: Search Console (son 7 günün ortalama pozisyonu, ücretsiz) ve DataForSEO (canlı Google araması, ilk 100, kelime başına ~0,002 $; `RANK_CHECK_INTERVAL_HOURS`, varsayılan günde bir). Veri yoksa sıra yazılmaz; DataForSEO'da bulunamayan kelime "ilk 100'de yok" olarak gösterilir.
+- **Rakip analizi:** en fazla 5 rakip. Kendi sitenle aynı kurallarla ve aynı sayfa sınırıyla (30) taranır: teknik skor, hatalar, kelime sayısı, blog sayfaları, yapısal veri, hreflang, ALT, hız. Fırsatlar sadece ölçülen farklardan yazılır. Kelime karşılaştırması (DataForSEO, isteğe bağlı, otomatik çalışmaz): rakibin sıralandığı ama senin ilk 100'de olmadığın kelimeler. Trafik/ziyaretçi tahmini yapılmaz.
+- İşler PostgreSQL kuyruğunda çalışır (`jobs` tablosu): aynı iş iki kez kuyruğa girmez, geçici hatada 3 deneme.
+
+### Google Search Console bağlantısını kurma (bir kere)
+
+1. https://console.cloud.google.com → yeni proje (ör. "XARIA SEO").
+2. **APIs & Services → Library** → "Google Search Console API" → **Enable**.
+3. **Google Auth Platform → Branding**: uygulama adı "XARIA SEO", destek e-postası. **Audience**: "External". Test kullanıcısı olarak kendi Gmail adresini ekle.
+4. **Clients → Create client → Web application**. "Authorized redirect URIs": `http://localhost:3000/api/google/callback` (sunucuya geçince `https://seo.xariastudio.com/api/google/callback` de eklenir).
+5. Client ID ve Client secret'ı `.env` dosyasında `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` satırlarına yaz, `guncelle.bat`.
+6. Uygulamada **Search Console → Google ile bağlan**.
+
+Not: Google uygulaması "Testing" durumundayken bağlantı 7 günde bir sona erer (sayfada "tekrar bağlan" çıkar). Kalıcı olması için Audience'ta **Publish app**; giriş sırasında "Google bu uygulamayı doğrulamadı" uyarısında *Gelişmiş → devam et*.
 
 ## Düzeltme paketi (statik HTML siteler)
 

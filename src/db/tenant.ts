@@ -332,7 +332,15 @@ export function tenantRepo(db: DB, ctx: Pick<UserContext, 'organizationId' | 'us
         .where(and(eq(s.tasks.organizationId, org), eq(s.tasks.status, 'todo')))
         .orderBy(s.tasks.priority, desc(s.tasks.createdAt))
         .limit(6);
+      // Search Console (gerçek veri): tüm sitelerin günlük toplamı
+      const gscDays = await db.execute<{ key: string; clicks: number; impressions: number; position: number }>(sql`
+        select key, sum(clicks)::int as clicks, sum(impressions)::int as impressions,
+               coalesce(sum(position * impressions) / nullif(sum(impressions), 0), 0)::float as position
+        from gsc_rows where organization_id = ${org} and kind = 'date' group by key order by key`);
+      const { comparePeriods } = await import('./tenant-growth');
+      const traffic = comparePeriods([...gscDays].map((r) => ({ key: r.key, clicks: Number(r.clicks), impressions: Number(r.impressions), position: Number(r.position) })));
       return {
+        traffic,
         sites: Number(sitesN.n),
         openIssues: Number(openIssues.n),
         publishedArticles: Number(published.n),

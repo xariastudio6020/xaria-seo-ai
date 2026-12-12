@@ -2,12 +2,14 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { getDict } from '@/i18n/server';
 
-const STAGES = { google: 4, competitors: 4, reports: 5, visibility: 6, admin: 6 } as const;
+const STAGES = { reports: 5, visibility: 6, admin: 6 } as const;
+const MOVED: Record<string, string> = { google: '/search-console', competitors: '/competitors' };
 type ModuleKey = keyof typeof STAGES;
 
 /** Henüz aktif olmayan modüller. Çalışıyormuş gibi gösterilmez; hangi aşamada geleceği yazılır. */
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
+  if (MOVED[module]) redirect(MOVED[module]);
   if (!(module in STAGES)) notFound();
   const key = module as ModuleKey;
   const { ctx } = await requireUser();

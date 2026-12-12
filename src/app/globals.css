@@ -182,3 +182,46 @@ textarea.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;f
 .biz summary{cursor:pointer;color:var(--muted2);font-size:13.5px}
 .steps{margin-left:18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:var(--muted2);line-height:1.6}
 input[type=file].input{padding:9px}
+
+/* Aşama 4: Search Console, sıralama, rakipler */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar:empty{display:none}
+.site-switch{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.site-switch select,.inline-form select,.inline-form input:not([type=hidden]){background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;color:var(--text);min-width:0}
+.inline-form{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inline-form input:not([type=hidden]){flex:1;min-width:180px}
+.inline-form label{display:flex;align-items:center;gap:8px}
+.grid4{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid2 h3{font-size:13.5px;font-weight:600;margin-bottom:8px}
+.delta{font-size:12px;font-weight:600;color:var(--muted)}
+.delta.up{color:var(--ok)} .delta.down{color:var(--err)}
+.chart{margin:8px 0 6px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .axis{font-size:11px;fill:var(--muted)}
+.chart figcaption{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:4px}
+.chart figcaption i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.gsc-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.notes{display:grid;gap:6px;font-size:12.5px;color:var(--muted);background:var(--info-bg);border-radius:10px;padding:11px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:20px;padding:4px 6px 4px 13px;font-size:13px}
+.chip .btn-danger{padding:2px 9px;border-radius:20px;font-size:13px}
+.table.compact td{padding:8px 10px}
+.table.compare th[scope],.table.compare tbody th{font-size:12.5px;color:var(--muted2);font-weight:500;text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table.compare td{min-width:150px;max-width:260px}
+.table.compare td.best{color:var(--ok)}
+.pill-you{border-color:var(--gold);color:var(--gold);margin:0 4px 0 0}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.insights{display:grid;gap:8px;padding-left:18px;font-size:14px;color:var(--muted2)}
+.kw-block{border-top:1px solid var(--line);padding:12px 0}
+.kw-block summary{cursor:pointer}
+.url-cell{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url-cell a:hover{color:var(--gold)}
+.pos{font-weight:700;font-size:16px}
+.spark{display:block}
+code{background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:2px 6px;font-size:12.5px;word-break:break-all}
+@media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+.grid2 .url-cell{max-width:210px}
+.grid2 .table th,.grid2 .table td{padding-left:7px;padding-right:7px}

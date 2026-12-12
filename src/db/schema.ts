@@ -236,10 +236,15 @@ export const keywordRankings = pgTable('keyword_rankings', {
   organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   keywordId: uuid('keyword_id').notNull().references(() => keywords.id, { onDelete: 'cascade' }),
   checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
-  /** NULL = ilk 100'de bulunamadı */
-  position: integer('position'),
+  /**
+   * dataforseo: Google'daki organik sıra (NULL = ilk 100'de yok).
+   * gsc: Search Console'daki son 7 günlük ORTALAMA pozisyon (NULL kaydı yazılmaz; veri yoksa satır yoktur).
+   */
+  position: real('position'),
   rankingUrl: text('ranking_url'),
   source: text('source').notNull(),
+  /** gsc: tıklama/gösterim; dataforseo: konum, dil, maliyet */
+  data: jsonb('data').$type<Record<string, unknown>>(),
 }, (t) => [index('rankings_kw_date_idx').on(t.keywordId, t.checkedAt)]);
 
 /* ---------------------------------------------------------------- İçerik */
@@ -287,10 +292,61 @@ export const competitors = pgTable('competitors', {
   siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
   domain: text('domain').notNull(),
   name: text('name'),
+  /** Herkese açık sayfaların aynı kurallarla taranmasından çıkan özet (bkz. lib/competitors/snapshot.ts) */
   lastSnapshot: jsonb('last_snapshot').$type<Record<string, unknown>>(),
   lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  /** DataForSEO: bu alan adının Google'da sıralandığı kelimeler. Sağlayıcı yoksa NULL. */
+  keywordSnapshot: jsonb('keyword_snapshot').$type<Record<string, unknown>>(),
+  keywordsCheckedAt: timestamp('keywords_checked_at', { withTimezone: true }),
+  /** true = kullanıcının kendi sitesi (karşılaştırma tabanı). Listede rakip olarak gösterilmez. */
+  isOwn: boolean('is_own').notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('competitors_site_domain_uq').on(t.siteId, t.domain)]);
+
+/* ---------------------------------------------------------------- Arka plan işleri */
+
+export const jobStatus = pgEnum('job_status', ['queued', 'running', 'done', 'failed']);
+
+/** Genel iş kuyruğu (Search Console eşitleme, sıralama kontrolü, rakip tarama). */
+export const jobs = pgTable('jobs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').references(() => sites.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  /** Aynı iş kuyrukta iki kez olmasın: ör. "gsc_sync:<siteId>" */
+  dedupeKey: text('dedupe_key').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  status: jobStatus('status').notNull().default('queued'),
+  attempts: integer('attempts').notNull().default(0),
+  runAfter: timestamp('run_after', { withTimezone: true }).notNull().defaultNow(),
+  result: jsonb('result').$type<Record<string, unknown>>(),
+  error: text('error'),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [
+  index('jobs_queue_idx').on(t.status, t.runAfter),
+  uniqueIndex('jobs_active_dedupe_uq').on(t.dedupeKey).where(sql`${t.status} in ('queued', 'running')`),
+]);
+
+/* ---------------------------------------------------------------- Google Search Console verisi */
+
+/** Search Console'dan gelen GERÇEK veriler. kind: date | query | page | query7 (son 7 gün, sıralama için) */
+export const gscRows = pgTable('gsc_rows', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  key: text('key').notNull(),
+  clicks: integer('clicks').notNull(),
+  impressions: integer('impressions').notNull(),
+  ctr: real('ctr').notNull(),
+  position: real('position').notNull(),
+  periodStart: text('period_start').notNull(),
+  periodEnd: text('period_end').notNull(),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('gsc_rows_site_kind_idx').on(t.siteId, t.kind)]);
 
 /* ---------------------------------------------------------------- Entegrasyonlar */
 
@@ -308,7 +364,10 @@ export const integrations = pgTable('integrations', {
   meta: jsonb('meta').$type<Record<string, unknown>>(),
   connectedAt: createdAt(),
   updatedAt: updatedAt(),
-}, (t) => [index('integrations_org_idx').on(t.organizationId)]);
+}, (t) => [
+  index('integrations_org_idx').on(t.organizationId),
+  uniqueIndex('integrations_site_provider_uq').on(t.siteId, t.provider),
+]);
 
 /* ---------------------------------------------------------------- AI görünürlük */
 

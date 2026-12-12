@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LineChart } from '@/components/Charts';
 import { db } from '@/db/client';
 import { tenantRepo } from '@/db/tenant';
 import { requireUser } from '@/lib/auth';
@@ -30,21 +31,26 @@ export default async function DashboardPage() {
         <StatCard label={t.dash.sites} value={d.sites} state="live" stateLabel={s.live} />
         <StatCard label={t.dash.score} value={d.avgScore} state={d.avgScore === null ? 'empty' : 'live'}
           stateLabel={d.avgScore === null ? s.empty : s.live} note={d.avgScore === null ? t.dash.analysisNeeded : undefined} />
-        <StatCard label={t.dash.traffic} value={null} state="waiting" stateLabel={s.waiting} note={t.dash.gscNeeded} />
+        <StatCard label={t.dash.traffic} value={d.traffic ? new Intl.NumberFormat(locale).format(d.traffic.current.clicks) : null}
+          state={d.traffic ? 'live' : 'waiting'} stateLabel={d.traffic ? s.live : s.waiting} note={d.traffic ? t.gsc.last28 : t.dash.gscNeeded} />
         <StatCard label={t.dash.rankings} value={d.trackedKeywords || null} state={d.trackedKeywords ? 'live' : 'waiting'}
           stateLabel={d.trackedKeywords ? s.live : s.waiting} note={d.trackedKeywords ? undefined : t.dash.providerNeeded} />
         <StatCard label={t.dash.issues} value={d.recentCrawls.length ? d.openIssues : null} state={d.recentCrawls.length ? 'live' : 'empty'}
           stateLabel={d.recentCrawls.length ? s.live : s.empty} note={d.recentCrawls.length ? undefined : t.dash.analysisNeeded} />
         <StatCard label={t.dash.published} value={d.publishedArticles} state="live" stateLabel={s.live} />
         <StatCard label={t.dash.aiContent} value={d.aiContents} state="live" stateLabel={s.live} />
-        <StatCard label="Google Search Console" value={null} state={d.gscConnected ? 'live' : 'waiting'}
-          stateLabel={d.gscConnected ? s.live : s.waiting} note={`${s.stage} 4`} />
+        <StatCard label="Google Search Console" value={d.gscConnected ? t.gsc.connected : null} state={d.gscConnected ? 'live' : 'waiting'}
+          stateLabel={d.gscConnected ? s.live : s.waiting} />
       </section>
 
       <section className="grid two" style={{ marginBottom: 14 }}>
         <div className="card">
-          <h2>{t.dash.chart}<span className="badge b-empty">{s.empty}</span></h2>
-          <div className="chart-empty">{t.dash.noChart}</div>
+          <h2>{t.dash.chart}<span className={`badge ${d.traffic ? 'b-live' : 'b-empty'}`}>{d.traffic ? s.live : s.empty}</span></h2>
+          {d.traffic ? (
+            <LineChart names={[t.gsc.clicks, t.gsc.impressions]} height={200}
+              labels={d.traffic.series.map((x) => x.key.slice(5).split('-').reverse().join('.'))}
+              series={[d.traffic.series.map((x) => x.clicks), d.traffic.series.map((x) => x.impressions)]} />
+          ) : <div className="chart-empty">{t.dash.noChart}</div>}
         </div>
         <div className="card">
           <h2>{t.dash.tasks}</h2>

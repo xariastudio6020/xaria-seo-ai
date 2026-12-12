@@ -85,6 +85,12 @@ export async function crawlSite(startUrl: string, fetcher: Fetcher, opts: CrawlO
 
   // 1) Ana sayfa
   const homeRes = await fetcher(startUrl);
+  // İlk istek DNS + bağlantı + TLS kurulumunu da içerir; sunucu cevap süresi açık bağlantıyla bir kez daha ölçülür
+  // (yoksa ana sayfa her taramada haksız yere "yavaş" görünür). Düşük olan değer kullanılır.
+  if (homeRes.status === 200 && homeRes.ttfbMs !== null) {
+    const warm = await fetcher(homeRes.finalUrl, { method: 'GET', maxBytes: 50_000 });
+    if (warm.status === 200 && warm.ttfbMs !== null && warm.ttfbMs < homeRes.ttfbMs) homeRes.ttfbMs = warm.ttfbMs;
+  }
   const finalHome = new URL(homeRes.finalUrl);
   const origin = finalHome.origin;
   const host = finalHome.hostname;

@@ -222,6 +222,8 @@ export const keywords = pgTable('keywords', {
   searchVolume: integer('search_volume'),
   difficulty: integer('difficulty'),
   intent: text('intent'),
+  cpc: real('cpc'),
+  competition: real('competition'),
   /** Verinin kaynağı: 'dataforseo', 'gsc' vb. NULL = veri yok. */
   dataSource: text('data_source'),
   dataUpdatedAt: timestamp('data_updated_at', { withTimezone: true }),
@@ -254,7 +256,17 @@ export const contents = pgTable('contents', {
   metaDescription: text('meta_description'),
   language: text('language').notNull(),
   targetKeyword: text('target_keyword'),
+  topic: text('topic'),
+  tone: text('tone'),
   bodyMarkdown: text('body_markdown').notNull().default(''),
+  faq: jsonb('faq').$type<{ q: string; a: string }[]>().notNull().default([]),
+  internalLinks: jsonb('internal_links').$type<{ url: string; anchor: string; reason?: string }[]>().notNull().default([]),
+  relatedKeywords: jsonb('related_keywords').$type<string[]>().notNull().default([]),
+  /** AI çıktısı uyarıları (ör. yer tutucu var, meta uzun) */
+  warnings: jsonb('warnings').$type<string[]>().notNull().default([]),
+  wordCount: integer('word_count'),
+  /** İnceleme notu – yayından önce kontrol eden kişinin notu */
+  reviewNotes: text('review_notes'),
   status: contentStatus('status').notNull().default('draft'),
   aiGenerated: boolean('ai_generated').notNull().default(false),
   aiProvider: text('ai_provider'),

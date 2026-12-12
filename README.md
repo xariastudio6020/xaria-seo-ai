@@ -12,8 +12,8 @@ anahtar kelimeleri araştırır ve performansı takip eder.
 |---|---|---|
 | 1 | Mimari, veritabanı, giriş/kayıt, dashboard, site ekleme, DE/TR/EN | ✅ Tamamlandı |
 | 2 | Website Analyzer, teknik SEO kontrolü, SEO puanı, hata raporu | ✅ Tamamlandı |
-| 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ⏳ Sıradaki |
-| 4 | Google Search Console, rakip analizi, sıralama takibi | — |
+| 3 | AI içerik üretici, Keyword Research, içerik yönetimi | ✅ Tamamlandı |
+| 4 | Google Search Console, rakip analizi, sıralama takibi | ⏳ Sıradaki |
 | 5 | Otomatik optimizasyon, WordPress, PDF rapor | — |
 | 6 | AI Visibility Tracker, abonelik/ödeme, müşteri yönetimi | — |
 
@@ -54,6 +54,23 @@ Site analizi sayfasından "Analizi başlat"a basılınca iş kuyruğa girer, iş
 - **Sonuç:** her hata için üç dilde başlık + çözüm önerisi, etkilenen sayfalar, öncelikli görevler (dashboard),
   bir sonraki analizde düzelen hatalar "düzeltildi" olarak işaretlenir
 - **Index durumu:** tarama verisine göre (noindex, canonical, robots, hata kodu). Google'daki gerçek index durumu Aşama 4'te Search Console ile
+
+## Anahtar kelimeler ve AI içerik (Aşama 3)
+
+**Anahtar kelimeler** (`/keywords`)
+- DataForSEO bağlıysa: arama hacmi, zorluk, arama amacı, TBM, ilgili ve uzun kuyruklu kelimeler (3 istek ≈ 0,03 $)
+- Bağlı değilse: AI ile sadece kelime **fikirleri** üretilir; hacim/zorluk sütunları boş kalır ve "AI önerisi" etiketi görünür
+- Otomatik gruplama, seçilenleri kaydetme, "Takip et" işareti (sıralama takibi Aşama 4)
+- Gerçek veri, sonradan gelen verisiz kayıtla asla silinmez
+
+**AI içerik** (`/content`)
+- Konu, hedef kelime, dil (DE/TR/EN/FR/IT/ES), üslup, uzunluk ve isteğe bağlı firma bilgileri
+- Çıktı: başlık, meta başlık/açıklama, slug, H2/H3'lü metin, FAQ, iç link önerileri, ilgili kelimeler
+- AI'ın uydurduğu iç linkler otomatik çıkarılır (sadece sitede taranmış sayfalara link verilir);
+  fiyat/telefon gibi bilinmeyen bilgiler `[YER TUTUCU]` olarak kalır ve uyarı gösterilir
+- Düzenleyici (Markdown + önizleme + Google önizlemesi), inceleme notu, onay akışı
+  (onaylı içerik düzenlenirse tekrar taslak olur), HTML/Markdown dışa aktarma (FAQ JSON-LD dahil)
+- Aylık AI içerik limiti paket bazında; her AI çağrısı `usage_events`'e yazılır
 
 ## Güvenlik
 

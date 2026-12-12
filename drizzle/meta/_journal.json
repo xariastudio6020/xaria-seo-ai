@@ -22,6 +22,13 @@
       "when": 1797033595192,
       "tag": "0002_analyzer",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797084718010,
+      "tag": "0003_content_keywords",
+      "breakpoints": true
     }
   ]
 }

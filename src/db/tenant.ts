@@ -87,6 +87,23 @@ export type StartCrawlResult =
 /** Yönetici olmayan organizasyonlar için günlük analiz limiti */
 export const DAILY_CRAWL_LIMIT = 5;
 
+export type ContentPatch = {
+  title?: string; metaTitle?: string | null; metaDescription?: string | null; slug?: string | null;
+  bodyMarkdown?: string; reviewNotes?: string | null; faq?: { q: string; a: string }[];
+};
+
+export type NewContent = {
+  siteId: string; title: string; metaTitle: string; metaDescription: string; slug: string; language: string;
+  targetKeyword: string; topic: string; tone: string; bodyMarkdown: string; faq: { q: string; a: string }[];
+  internalLinks: { url: string; anchor: string; reason?: string }[]; relatedKeywords: string[]; warnings: string[];
+  wordCount: number; aiProvider: string;
+};
+
+export type SaveKeyword = {
+  keyword: string; searchVolume: number | null; difficulty: number | null; intent: string | null;
+  cpc: number | null; competition: number | null; groupName: string | null; dataSource: string | null;
+};
+
 export type AddSiteResult =
   | { ok: true; site: typeof s.sites.$inferSelect }
   | { ok: false; error: UrlError | 'duplicate' | 'limit' };
@@ -168,6 +185,121 @@ export function tenantRepo(db: DB, ctx: Pick<UserContext, 'organizationId' | 'us
         return { crawl, site, issues, pages, previousScore: previous[0]?.score ?? null };
       },
     },
+
+    content: {
+      list: () => db
+        .select({
+          id: s.contents.id, title: s.contents.title, status: s.contents.status, language: s.contents.language,
+          targetKeyword: s.contents.targetKeyword, wordCount: s.contents.wordCount, updatedAt: s.contents.updatedAt,
+          siteName: s.sites.name, siteId: s.contents.siteId,
+        })
+        .from(s.contents).innerJoin(s.sites, eq(s.sites.id, s.contents.siteId))
+        .where(and(eq(s.contents.organizationId, org), sql`${s.contents.status} <> 'archived'`))
+        .orderBy(desc(s.contents.updatedAt)),
+
+      get: async (id: string) => {
+        const [row] = await db.select().from(s.contents).where(and(eq(s.contents.id, id), eq(s.contents.organizationId, org))).limit(1);
+        if (!row) return null;
+        const [site] = await db.select().from(s.sites).where(and(eq(s.sites.id, row.siteId), eq(s.sites.organizationId, org))).limit(1);
+        return { content: row, site: site ?? null };
+      },
+
+      /** Bu ay üretilen AI içerik sayısı (paket limiti için) */
+      aiThisMonth: async () => {
+        const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
+        const [{ n }] = await db.select({ n: count() }).from(s.contents)
+          .where(and(eq(s.contents.organizationId, org), eq(s.contents.aiGenerated, true), gte(s.contents.createdAt, start)));
+        return Number(n);
+      },
+
+      create: async (c: NewContent) => {
+        const [site] = await db.select({ id: s.sites.id }).from(s.sites).where(and(eq(s.sites.id, c.siteId), eq(s.sites.organizationId, org))).limit(1);
+        if (!site) return null;
+        const [row] = await db.insert(s.contents).values({
+          ...c, organizationId: org, status: 'draft', aiGenerated: true, createdBy: ctx.userId,
+        }).returning({ id: s.contents.id });
+        await db.insert(s.auditLogs).values({ organizationId: org, userId: ctx.userId, action: 'content.generated', target: row.id });
+        return row.id;
+      },
+
+      update: async (id: string, patch: ContentPatch) => {
+        const res = await db.update(s.contents).set({ ...patch, updatedAt: new Date() })
+          .where(and(eq(s.contents.id, id), eq(s.contents.organizationId, org), inArray(s.contents.status, ['draft', 'approved'])))
+          .returning({ id: s.contents.id, status: s.contents.status });
+        // Onaylanmış içerik değişirse tekrar taslağa düşer: onaysız metin onaylı görünmesin
+        if (res[0]?.status === 'approved') {
+          await db.update(s.contents).set({ status: 'draft', approvedBy: null, approvedAt: null }).where(eq(s.contents.id, id));
+        }
+        return res.length > 0;
+      },
+
+      setStatus: async (id: string, status: 'draft' | 'approved' | 'archived') => {
+        const patch = status === 'approved'
+          ? { status, approvedBy: ctx.userId, approvedAt: new Date() }
+          : { status, approvedBy: null, approvedAt: null };
+        const res = await db.update(s.contents).set({ ...patch, updatedAt: new Date() })
+          .where(and(eq(s.contents.id, id), eq(s.contents.organizationId, org))).returning({ id: s.contents.id });
+        if (res.length) await db.insert(s.auditLogs).values({ organizationId: org, userId: ctx.userId, action: `content.${status}`, target: id });
+        return res.length > 0;
+      },
+    },
+
+    keywords: {
+      list: (siteId?: string) => db
+        .select({
+          id: s.keywords.id, keyword: s.keywords.keyword, searchVolume: s.keywords.searchVolume, difficulty: s.keywords.difficulty,
+          intent: s.keywords.intent, cpc: s.keywords.cpc, groupName: s.keywords.groupName, dataSource: s.keywords.dataSource,
+          tracked: s.keywords.tracked, location: s.keywords.location, language: s.keywords.language, siteId: s.keywords.siteId,
+          siteName: s.sites.name, dataUpdatedAt: s.keywords.dataUpdatedAt,
+        })
+        .from(s.keywords).innerJoin(s.sites, eq(s.sites.id, s.keywords.siteId))
+        .where(and(eq(s.keywords.organizationId, org), siteId ? eq(s.keywords.siteId, siteId) : sql`true`))
+        .orderBy(desc(s.keywords.tracked), sql`${s.keywords.searchVolume} desc nulls last`, asc(s.keywords.keyword)),
+
+      save: async (siteId: string, location: string, language: string, items: SaveKeyword[]) => {
+        const [site] = await db.select({ id: s.sites.id }).from(s.sites).where(and(eq(s.sites.id, siteId), eq(s.sites.organizationId, org))).limit(1);
+        if (!site || !items.length) return 0;
+        const rows = items.slice(0, 300).map((k) => ({
+          organizationId: org, siteId, location, language, keyword: k.keyword.trim().toLowerCase().slice(0, 120),
+          searchVolume: k.searchVolume, difficulty: k.difficulty, intent: k.intent, cpc: k.cpc, competition: k.competition,
+          groupName: k.groupName, dataSource: k.dataSource, dataUpdatedAt: k.dataSource ? new Date() : null,
+        }));
+        const res = await db.insert(s.keywords).values(rows).onConflictDoUpdate({
+          target: [s.keywords.siteId, s.keywords.keyword, s.keywords.location, s.keywords.language],
+          set: {
+            // Gerçek veri, veri olmayan kaydın üzerine yazılır; tersi olmaz
+            searchVolume: sql`coalesce(excluded.search_volume, ${s.keywords.searchVolume})`,
+            difficulty: sql`coalesce(excluded.difficulty, ${s.keywords.difficulty})`,
+            intent: sql`coalesce(excluded.intent, ${s.keywords.intent})`,
+            cpc: sql`coalesce(excluded.cpc, ${s.keywords.cpc})`,
+            competition: sql`coalesce(excluded.competition, ${s.keywords.competition})`,
+            dataSource: sql`coalesce(excluded.data_source, ${s.keywords.dataSource})`,
+            dataUpdatedAt: sql`coalesce(excluded.data_updated_at, ${s.keywords.dataUpdatedAt})`,
+            groupName: sql`coalesce(excluded.group_name, ${s.keywords.groupName})`,
+          },
+        }).returning({ id: s.keywords.id });
+        return res.length;
+      },
+
+      remove: async (id: string) => (await db.delete(s.keywords).where(and(eq(s.keywords.id, id), eq(s.keywords.organizationId, org))).returning({ id: s.keywords.id })).length > 0,
+
+      toggleTrack: async (id: string) => (await db.update(s.keywords).set({ tracked: sql`not ${s.keywords.tracked}` })
+        .where(and(eq(s.keywords.id, id), eq(s.keywords.organizationId, org))).returning({ id: s.keywords.id })).length > 0,
+    },
+
+    /** Bir sitenin son taramasındaki sayfalar (iç link önerileri için) */
+    latestPages: async (siteId: string) => {
+      const [c] = await db.select({ id: s.crawls.id }).from(s.crawls)
+        .where(and(eq(s.crawls.siteId, siteId), eq(s.crawls.organizationId, org), eq(s.crawls.status, 'done'), gt(s.crawls.score, 0)))
+        .orderBy(desc(s.crawls.finishedAt)).limit(1);
+      if (!c) return [];
+      return db.select({ url: s.pages.url, title: s.pages.title }).from(s.pages)
+        .where(and(eq(s.pages.crawlId, c.id), eq(s.pages.organizationId, org), eq(s.pages.statusCode, 200)))
+        .orderBy(asc(s.pages.url)).limit(60);
+    },
+
+    logUsage: (kind: string, amount: number, meta: Record<string, unknown>, costCents?: number) =>
+      db.insert(s.usageEvents).values({ organizationId: org, kind, amount, meta, costCents: costCents ?? null }),
 
     /** Dashboard sayıları. Hepsi gerçek veritabanı kayıtlarından gelir; yoksa 0/null döner. */
     dashboard: async () => {

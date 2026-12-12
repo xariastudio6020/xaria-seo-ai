@@ -21,8 +21,8 @@ export function Shell({ t, locale, user, org, isPlatformAdmin, stageLabel, child
     { title: t.overview, items: [{ href: '/dashboard', label: t.dashboard }, { href: '/sites', label: t.sites }] },
     { title: t.seo, items: [
       { href: '/analyzer', label: t.analyzer },
-      { href: '/m/keywords', label: t.keywords, stage: 3 },
-      { href: '/m/content', label: t.content, stage: 3 },
+      { href: '/keywords', label: t.keywords },
+      { href: '/content', label: t.content },
       { href: '/m/google', label: t.google, stage: 4 },
       { href: '/m/competitors', label: t.competitors, stage: 4 },
       { href: '/m/reports', label: t.reports, stage: 5 },

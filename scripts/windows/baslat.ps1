@@ -1,5 +1,7 @@
 # XARIA SEO AI - Windows'ta baslatma
-$ErrorActionPreference = 'Stop'
+# Not: 'Stop' kullanilmaz; Windows PowerShell docker'in uyarilarini hata sayip pencereyi kapatiyordu
+$ErrorActionPreference = 'Continue'
+trap { Write-Host "`nBeklenmeyen hata: $_" -ForegroundColor Red; Read-Host 'Bu yaziyi Claude''a gonder. Kapatmak icin Enter'; exit 1 }
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $root
 
@@ -14,7 +16,7 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   Yaz 'Docker Desktop bulunamadi. Once https://www.docker.com/products/docker-desktop/ adresinden kur, bilgisayari yeniden baslat ve tekrar dene.' 'Red'
   Read-Host 'Kapatmak icin Enter'; exit 1
 }
-docker info *> $null
+$null = & docker info 2>&1
 if ($LASTEXITCODE -ne 0) {
   Yaz 'Docker Desktop acik degil. Baslat menusunden Docker Desktop''u ac, "Engine running" yazisini bekle ve tekrar dene.' 'Red'
   Read-Host 'Kapatmak icin Enter'; exit 1

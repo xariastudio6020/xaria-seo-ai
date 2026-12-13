@@ -76,6 +76,12 @@ function f(code: IssueCode, pageUrl: string | null, data: FindingData = {}, seve
   return { code, severity: severity ?? d.severity, category: d.category, pageUrl, data };
 }
 
+/** Yasal/iletişim sayfaları doğası gereği kısa olur; "içerik az" kontrolüne girmez. */
+const SHORT_BY_NATURE = /(^|[\/_-])(impressum|imprint|datenschutz|privacy|privacy-policy|datenschutzerklaerung|agb|terms|legal|mentions-legales|cookies?|kontakt|contact|danke|thank-?you|404)(\.[a-z]+)?$/i;
+export function isShortByNature(url: string) {
+  try { return SHORT_BY_NATURE.test(new URL(url).pathname.replace(/\/$/, '')); } catch { return false; }
+}
+
 export function isNoindex(p: CrawledPage) {
   const meta = (p.parsed?.metaRobots ?? '').toLowerCase();
   const header = (p.xRobotsTag ?? '').toLowerCase();
@@ -153,39 +159,44 @@ export function analyze(r: CrawlResult, psi: PageSpeedResult | null = null): Fin
 
     const noindex = isNoindex(p);
     if (noindex) out.push(f('noindex', url, {}, p.inSitemap ? 'medium' : 'info'));
+    // noindex sayfa Google dizinine girmez: başlık, açıklama, H1, içerik, OG, canonical, boyut
+    // kontrolleri arama sonucunu etkilemez, puandan da düşmez. Kırık linkler yine de kontrol edilir.
+    const onPage = !noindex;
 
-    if (!x.title) out.push(f('title_missing', url));
-    else {
-      if (x.title.length > LIMITS.titleMax) out.push(f('title_long', url, { v: x.title.length }));
-      if (x.title.length < LIMITS.titleMin) out.push(f('title_short', url, { v: x.title.length }));
-      if (!noindex) titles.set(x.title, [...(titles.get(x.title) ?? []), url]);
-    }
-    if (!x.metaDescription) out.push(f('desc_missing', url));
-    else {
-      if (x.metaDescription.length > LIMITS.descMax) out.push(f('desc_long', url, { v: x.metaDescription.length }));
-      if (x.metaDescription.length < LIMITS.descMin) out.push(f('desc_short', url, { v: x.metaDescription.length }));
-      if (!noindex) descs.set(x.metaDescription, [...(descs.get(x.metaDescription) ?? []), url]);
-    }
-    if (x.h1.length === 0) out.push(f('h1_missing', url));
-    if (x.h1.length > 1) out.push(f('h1_multiple', url, { n: x.h1.length }));
-    if (!x.lang) out.push(f('lang_missing', url));
-    if (!x.viewport) out.push(f('viewport_missing', url));
-    if (x.wordCount < LIMITS.thinWords) out.push(f('thin_content', url, { n: x.wordCount }));
-    if (!x.og.title || !x.og.image) out.push(f('og_missing', url));
-    if (x.structuredData.includes('INVALID')) out.push(f('structured_data_invalid', url));
+    if (onPage) {
+      if (!x.title) out.push(f('title_missing', url));
+      else {
+        if (x.title.length > LIMITS.titleMax) out.push(f('title_long', url, { v: x.title.length }));
+        if (x.title.length < LIMITS.titleMin) out.push(f('title_short', url, { v: x.title.length }));
+        if (!noindex) titles.set(x.title, [...(titles.get(x.title) ?? []), url]);
+      }
+      if (!x.metaDescription) out.push(f('desc_missing', url));
+      else {
+        if (x.metaDescription.length > LIMITS.descMax) out.push(f('desc_long', url, { v: x.metaDescription.length }));
+        if (x.metaDescription.length < LIMITS.descMin) out.push(f('desc_short', url, { v: x.metaDescription.length }));
+        if (!noindex) descs.set(x.metaDescription, [...(descs.get(x.metaDescription) ?? []), url]);
+      }
+      if (x.h1.length === 0) out.push(f('h1_missing', url));
+      if (x.h1.length > 1) out.push(f('h1_multiple', url, { n: x.h1.length }));
+      if (!x.lang) out.push(f('lang_missing', url));
+      if (!x.viewport) out.push(f('viewport_missing', url));
+      if (x.wordCount < LIMITS.thinWords && !isShortByNature(url)) out.push(f('thin_content', url, { n: x.wordCount }));
+      if (!x.og.title || !x.og.image) out.push(f('og_missing', url));
+      if (x.structuredData.includes('INVALID')) out.push(f('structured_data_invalid', url));
 
-    if (!x.canonical) out.push(f('canonical_missing', url));
-    else if (!sameSite(new URL(x.canonical).hostname, r.host)) out.push(f('canonical_problem', url, { v: x.canonical }));
-    else {
-      const st = statusOf(x.canonical);
-      if (st && (st.status === null || st.status >= 400)) out.push(f('canonical_problem', url, { v: x.canonical }));
-    }
+      if (!x.canonical) out.push(f('canonical_missing', url));
+      else if (!sameSite(new URL(x.canonical).hostname, r.host)) out.push(f('canonical_problem', url, { v: x.canonical }));
+      else {
+        const st = statusOf(x.canonical);
+        if (st && (st.status === null || st.status >= 400)) out.push(f('canonical_problem', url, { v: x.canonical }));
+      }
 
-    const noAlt = x.images.filter((i) => i.alt === null).length;
-    if (noAlt) out.push(f('img_alt_missing', url, { n: noAlt }));
-    if (x.inlineImageBytes > LIMITS.inlineImgMaxBytes) out.push(f('inline_images', url, { n: x.inlineImageCount, v: Math.round(x.inlineImageBytes / 1024) }));
-    if (p.bytes > LIMITS.htmlMaxBytes && x.inlineImageBytes < p.bytes / 2) out.push(f('html_large', url, { v: Math.round(p.bytes / 1024) }));
-    if (p.ttfbMs !== null && p.ttfbMs > LIMITS.slowTtfbMs) out.push(f('slow_response', url, { v: p.ttfbMs }));
+      const noAlt = x.images.filter((i) => i.alt === null).length;
+      if (noAlt) out.push(f('img_alt_missing', url, { n: noAlt }));
+      if (x.inlineImageBytes > LIMITS.inlineImgMaxBytes) out.push(f('inline_images', url, { n: x.inlineImageCount, v: Math.round(x.inlineImageBytes / 1024) }));
+      if (p.bytes > LIMITS.htmlMaxBytes && x.inlineImageBytes < p.bytes / 2) out.push(f('html_large', url, { v: Math.round(p.bytes / 1024) }));
+      if (p.ttfbMs !== null && p.ttfbMs > LIMITS.slowTtfbMs) out.push(f('slow_response', url, { v: p.ttfbMs }));
+    }
     if (x.placeholderLinks) out.push(f('placeholder_link', url, { n: x.placeholderLinks }));
 
     const brokenInt: string[] = [];

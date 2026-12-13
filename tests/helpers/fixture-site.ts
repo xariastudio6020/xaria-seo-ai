@@ -40,12 +40,16 @@ export async function startFixtureSite(): Promise<FixtureSite> {
       <img src="/big.jpg" alt="Mercedes S-Klasse">
       <img src="/small.jpg">
       <a href="/leistungen.html">Leistungen</a> <a href="/kontakt.html">Kontakt</a> <a href="/nope.html">Kaputt</a>
-      <a href="/geheim.html">Geheim</a> <a href="/old.html">Alt</a> <a href="/noindex.html">Intern</a> <a href="#">AGB</a>
+      <a href="/geheim.html">Geheim</a> <a href="/old.html">Alt</a> <a href="/noindex.html">Intern</a> <a href="/projekt.html?id=a">Projekt</a> <a href="/datenschutz.html">Datenschutz</a> <a href="#">AGB</a>
       <a href="mailto:a@b.at">Mail</a> <a href="tel:+43123">Tel</a>`,
   }));
   set('/leistungen.html', page({ title: 'Leistungen', desc, h1: ['Leistungen', 'Noch eine H1'], body: `<p>${words(120)}</p><a href="/">Start</a>` }));
   set('/kontakt.html', page({ desc: 'Kurz', h1: [], lang: false, viewport: false, body: `<p>${words(300)}</p><div style="background:url('data:image/jpeg;base64,${'A'.repeat(200_000)}')"></div>` }));
   set('/noindex.html', page({ title: 'Intern – nicht indexieren bitte danke', desc: 'Interne Seite, nicht für Google gedacht, aber trotzdem mit einer passenden Beschreibung versehen.', h1: ['Intern'], head: '<meta name="robots" content="noindex,follow">', body: `<p>${words(300)}</p>` }));
+  // noindex + JS ile dolan detay sayfası: H1/açıklama/içerik yok ama Google'a girmediği için hata sayılmamalı
+  set('/projekt.html', page({ title: 'Projekt', head: '<meta name="robots" content="noindex, follow">', body: '<div id="app"></div>' }));
+  // Yasal sayfa: doğası gereği kısa, "içerik az" sayılmamalı
+  set('/datenschutz.html', page({ title: 'Datenschutzerklärung – Beispiel Limousine', desc: 'Datenschutzerklärung der Beispiel Limousine: welche Daten diese Website verarbeitet und welche Rechte Sie haben.', h1: ['Datenschutz'], canonical: `${origin}/datenschutz.html`, head: '<meta property="og:title" content="x"><meta property="og:image" content="x.jpg">', body: `<p>${words(80)}</p>` }));
   set('/geheim.html', page({ title: 'Geheim', h1: ['x'] }));
   set('/robots.txt', `User-agent: *\nDisallow: /geheim.html\nSitemap: https://andere-domain.example/sitemap.xml\n`, 'text/plain');
   set('/sitemap.xml', `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

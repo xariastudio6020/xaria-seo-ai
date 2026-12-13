@@ -155,7 +155,7 @@ describe('uçtan uca tarama (deneme sitesi)', () => {
     expect(at('lang_missing')).toEqual(['/kontakt.html']);
     expect(at('inline_images')).toEqual(['/kontakt.html']);
     expect(at('thin_content')).toEqual(['/leistungen.html']);
-    expect(at('noindex')).toEqual(['/noindex.html']);
+    expect(at('noindex').sort()).toEqual(['/noindex.html', '/projekt.html?id=a']);
     expect(at('structured_data_missing')).toEqual(['/']);
     expect(at('http_error')).toContain('/nope.html');
   });
@@ -171,6 +171,11 @@ describe('uçtan uca tarama (deneme sitesi)', () => {
     expect(at('broken_external')).toEqual([]);
     expect(at('robots_missing')).toEqual([]);
     expect(at('perf_low')).toEqual([]); // ölçüm yoksa hız hatası uydurulmaz
+    // noindex sayfada sayfa içi kontroller yapılmaz; yasal sayfa "içerik az" sayılmaz
+    for (const c of ['h1_missing', 'desc_missing', 'thin_content', 'og_missing', 'canonical_missing', 'title_short']) {
+      expect(at(c)).not.toContain('/projekt.html?id=a');
+    }
+    expect(at('thin_content')).not.toContain('/datenschutz.html');
   });
 
   it('puan 0–100 arası ve hatalar puanı düşürür', () => {
